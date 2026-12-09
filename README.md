@@ -1,0 +1,133 @@
+# Between The Lines
+
+> Ever stared at "k." for twenty minutes?
+
+Upload a text conversation and a co-pilot (an alien, your best friend, and more) reads the tone, timing and energy that texting hides, then tells you what's going on and what to do next.
+
+**Chats are deleted automatically after each session.**
+
+## What's new in v3
+
+- **A real backend.** FastAPI server with an API for the AI, SQLite storage that encrypts chats and deletes them on its own, and a live room over WebSockets.
+- **Upload comes first.** Uploading a `.txt` chat export is the main way in, with drag and drop. Screenshots, live chat, metadata and samples sit beside it.
+- **Pace check.** A chart of every reply over time that finds the moment someone slowed down or sped up, and marks it in the chat.
+- **Live room for the audience.** Two groupmates text each other from their own phones while everyone else watches the numbers update in real time.
+- **Run the AI locally.** Use Ollama, LM Studio or llama.cpp on your own computer instead of a cloud API.
+
+## Quick start
+
+```bash
+./run.sh            # macOS / Linux
+run.bat             # Windows
+```
+
+Then open **http://localhost:8000**. With no AI configured, the co-pilot answers from the numbers. To turn on AI, copy `.env.example` to `.env` and pick a provider (below).
+
+Run the tests:
+
+```bash
+pip install -r requirements.txt
+python -m pytest
+```
+
+## Ways to add a conversation
+
+| Way | How | Notes |
+|---|---|---|
+| **Text file (main)** | Drop a `.txt` export on the page | WhatsApp: chat → ⋮ → More → Export chat → Without media. Also reads `[YYYY-MM-DD HH:MM] Name: text`. Try `samples/slow-fade.txt`. |
+| **Screenshots** | Upload 1–4 images | Needs a vision-capable model (Claude, or a local vision model like `llama3.2-vision`). |
+| **Live chat** | Type both sides on one screen | Pick how long each reply took. |
+| **Live room** | Two phones + an audience | See "Live room" below. |
+| **Metadata** | CSV or JSON of timestamps, sender and counts | For people who don't want to share the words at all. Template in the app. |
+| **Samples** | Four fictional chats | For demos. |
+
+## Turning on the AI
+
+Set `BTL_LLM_PROVIDER` in `.env`:
+
+| Provider | Where it runs | Setup |
+|---|---|---|
+| `none` (default) | Nowhere: answers come from the numbers | Nothing to install |
+| `ollama` | **Your own computer** | Install [Ollama](https://ollama.com), run `ollama pull llama3.1`, set `BTL_LLM_PROVIDER=ollama` |
+| `openai` | **Your own computer** | Any OpenAI-compatible local server: LM Studio, llama.cpp `llama-server`, vLLM, Jan. Set `BTL_LLM_URL` and `BTL_MODEL` |
+| `anthropic` | Anthropic's cloud | Set `ANTHROPIC_API_KEY` and, if you like, `BTL_MODEL` |
+
+The server only ever sends the model "You" and "Them", never real names. More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#running-the-ai-locally).
+
+## Privacy: how chats get deleted
+
+1. **Uploads are parsed, not stored.** `POST /api/upload` reads the file and hands the messages back. The page swaps names for "You" and "Them" before anything is saved.
+2. **Saved chats are encrypted.** Each conversation in SQLite is encrypted with a key built from the server's secret *and* the visitor's session token. The database file alone can't be read.
+3. **Sessions end on their own:**
+   - when you close the tab (the page sends an end signal),
+   - after 60 idle minutes (`BTL_TTL_MINUTES`),
+   - after 24 hours no matter what (`BTL_MAX_HOURS`),
+   - and when the server restarts, unless you set `BTL_SECRET`.
+4. **Deletes really delete.** SQLite runs with `secure_delete` (deleted rows are overwritten) and an in-memory journal. A cleanup job runs every minute. Set `BTL_DB_PATH=:memory:` to never write to disk at all.
+5. **The live room is never stored.** It lives in server memory and is wiped when the last person leaves.
+
+## Live room (audience demo)
+
+1. Start the server on a laptop connected to the projector: `./run.sh`.
+2. Find the laptop's local IP address (for example `192.168.1.20`). Groupmates on the same Wi-Fi open `http://192.168.1.20:8000`, go to **Live room**, and tap **Join as Person A** or **Join as Person B**.
+3. The projector shows the same page on **Just watch**. Every message updates the verdict, stat tiles, pace chart and co-pilot notes live.
+4. Tap **End session** when you're done. The chat is deleted.
+
+> To reach phones on other networks, run a tunnel such as `cloudflared tunnel --url http://localhost:8000` or `ngrok http 8000`.
+
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/health` | Server status and which AI is on |
+| POST | `/api/session` | Start a session → `{session_id, token, ttl_minutes}` |
+| DELETE / POST | `/api/session`, `/api/session/end` | End a session and delete its data |
+| POST | `/api/upload` | Parse a chat export (multipart `file`) |
+| PUT | `/api/conversation` | Save the anonymized conversation (encrypted) |
+| GET | `/api/analysis` | Metrics, changes, pace and verdict |
+| POST | `/api/ask` | Ask the co-pilot `{question, persona, context, history}` |
+| POST | `/api/decode` | Decode one message `{index, persona}` |
+| POST | `/api/screenshots` | Read screenshots into messages (vision model) |
+| WS | `/ws/room` | Live room: `{type:"msg", side:"A", x}` · `{type:"reset"}` |
+
+Every `/api` call except `health` and `session` needs `Authorization: Bearer <token>`.
+
+## Project structure
+
+```
+between-the-lines-v3/
+├── server/
+│   ├── app.py        # FastAPI routes, live room, cleanup job
+│   ├── analysis.py   # chat parsing, metrics, pace check, verdict
+│   ├── store.py      # SQLite sessions + encryption + auto-delete
+│   ├── llm.py        # Claude / Ollama / OpenAI-compatible / none
+│   └── prompts.py    # co-pilot voices and prompts
+├── web/index.html    # the whole front end (also works as a Claude artifact)
+├── tests/            # pytest suite (API, privacy, deletion, live room)
+├── samples/          # a fictional chat export to try
+├── docs/ARCHITECTURE.md
+├── .env.example · run.sh · run.bat · Dockerfile · requirements.txt
+```
+
+## The pitch
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | What can you show off? | A live test run: upload a chat, then two groupmates text each other while the audience watches the analysis update. |
+| 2 | What can you visualize? | A co-pilot reading your texts, a pace chart that marks where someone slowed down, stat tiles and a verdict. |
+| 3 | What problem are we solving? | Texts lose tone, expressions, pauses and energy. Analyzing timing and habits gets some of that back. |
+| 4 | What does it do? | Analyzes exported chats, screenshots or metadata, or lets you create a conversation and interprets it. |
+| 5 | Who does it help? | People who have a hard time reading text conversations on their own. |
+| 6 | What makes it unique? | A sillier spin on a known idea: pick an alien, a best friend and more as your co-pilot. |
+| 7 | How do we catch attention? | Pretty, playful visuals and a live demo the audience can watch. |
+| 8 | How do we connect with the audience? | Everyone texts, and almost everyone has misread a text. |
+| 9 | Next steps? | Refining the actual project itself. |
+| 10 | How can it grow? | Eat its vegetables and drink lots of milk. |
+
+## Disclaimer
+
+The co-pilot reads patterns, not minds. Texting habits are clues, not proof of how someone feels. Please don't commit real conversations to this repo.
+
+## License
+
+[MIT](LICENSE)

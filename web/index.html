@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>html{-webkit-text-size-adjust:100%}body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Vela Reads Your Texts</title>
+<meta name="claude:search" content="A playful texting analyzer where a co-pilot character reads a text conversation and gives a verdict with stat tiles, a pace chart and next steps. Upload a chat export, screenshots or metadata, chat live, or open a live room where two people text while an audience watches. Dark space-themed dashboard with selectable co-pilots.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: answer first. Hero (pick a co-pilot + a transmission) → the reading room: transcript on one side, the answer shown as visuals + next move on the other → ask → why it exists → "See the full data" reveals the numbers. Single deliberate dark theme. */
+:root{
+  --void:#080A17; --hull:#111430; --hull-2:#181C3D; --rim:#2B3060;
+  --ink:#EEEFFF; --dim:#A0A6D6; --faint:#6D73A6;
+  --plasma:#B69CFF; --plasma-ink:#150F30; --aura:#6FD6FF; --glow3:#FF8FD0; --star:238,239,255; --star2:182,156,255;
+  --you:#6FD6FF; --them:#FFA27F; --alert:#FF8A8A; --calm:#8EE6B8;
+  --f-display:"Unbounded","Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+
+/* each co-pilot brings its own world */
+:root[data-persona="bestie"]{ --void:#19060F; --hull:#2A0B1C; --hull-2:#3A1128; --rim:#5E2445; --ink:#FFF0F6; --dim:#E4AFC8; --faint:#A8708B;
+  --plasma:#FF7EC2; --plasma-ink:#2A0716; --aura:#FFD166; --glow3:#FF9F68; --star:255,236,245; --star2:255,209,102 }
+:root[data-persona="jamal"]{ --void:#040A1C; --hull:#09163A; --hull-2:#0F2050; --rim:#1F3A78; --ink:#EEF4FF; --dim:#A6BCE6; --faint:#6E85B4;
+  --plasma:#5AA9FF; --plasma-ink:#031028; --aura:#7CF0FF; --glow3:#8C7BFF; --star:228,240,255; --star2:124,240,255 }
+:root[data-persona="maria"]{ --void:#170A12; --hull:#28121F; --hull-2:#36192B; --rim:#5A3048; --ink:#FFF4EE; --dim:#E8BFB4; --faint:#A98277;
+  --plasma:#FFAB91; --plasma-ink:#2B0F08; --aura:#F7C7DB; --glow3:#FFD8A8; --star:255,240,232; --star2:255,171,145 }
+:root[data-persona="patrick"]{ --void:#121314; --hull:#1A1B1D; --hull-2:#222326; --rim:#35373B; --ink:#E6E7E9; --dim:#A3A6AB; --faint:#6F7277;
+  --plasma:#B4B7BD; --plasma-ink:#121314; --aura:#9AA0A8; --glow3:#7D8188; --star:200,202,206; --star2:160,163,168 }
+.panel,.dock-btn,.dock-list,.tile,.status,input[type=text],textarea{transition:background-color .5s ease,border-color .5s ease,color .5s ease}
+body{transition:background-color .5s ease}
+[hidden]{display:none!important}
+html{background:var(--void)}
+body{color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  background:radial-gradient(900px 600px at 8% -5%,color-mix(in srgb,var(--plasma) 20%,transparent),transparent 60%),radial-gradient(800px 600px at 105% 30%,color-mix(in srgb,var(--aura) 12%,transparent),transparent 60%),radial-gradient(700px 500px at 30% 110%,color-mix(in srgb,var(--glow3) 10%,transparent),transparent 60%),var(--void);
+  background-attachment:fixed;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 64px;position:relative}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;font-weight:500}
+h2{font-size:15px;letter-spacing:.02em}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-weight:600}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--aura);outline-offset:2px}
+.hint{font-size:12.5px;color:var(--faint)}
+.hint code{font-family:var(--f-mono);background:var(--hull-2);padding:1px 5px;border-radius:4px;color:var(--dim)}
+
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px}
+.logo{font-family:var(--f-display);font-weight:700;font-size:clamp(19px,3vw,24px)}
+.logo em{font-style:normal;color:var(--plasma);font-weight:500}
+.status{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:12px;color:var(--dim);border:1px solid var(--rim);padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--hull) 80%,transparent)}
+.status .led{width:7px;height:7px;border-radius:50%;background:var(--calm);box-shadow:0 0 8px var(--calm)}
+.status.busy .led{background:var(--plasma);box-shadow:0 0 10px var(--plasma);animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+.panel{background:color-mix(in srgb,var(--hull) 88%,transparent);border:1px solid var(--rim);border-radius:20px;padding:20px;backdrop-filter:blur(6px)}
+.btn{border:1px solid var(--rim);background:var(--hull-2);padding:8px 14px;border-radius:10px;font-weight:500;font-size:14px}
+.btn:hover{border-color:var(--plasma)}
+.btn.primary{background:var(--plasma);color:var(--plasma-ink);border-color:var(--plasma);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text]{border:1px solid var(--rim);background:var(--void);border-radius:10px;padding:8px 11px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:28px;align-items:center;padding:26px}
+.copilot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.face{width:min(210px,58vw);height:auto;overflow:visible}
+.face .eye{transform-origin:center;transform-box:fill-box;animation:blink 6s infinite}
+.face .tip{animation:glow 2.6s ease-in-out infinite}
+.face .ant{transform-box:view-box;transform-origin:70px 30px}
+.face .pupil{transition:transform .4s ease}
+.face .brow{opacity:0;transition:opacity .3s}
+.face.worried .brow{opacity:1}
+.face .cheek{opacity:0;transition:opacity .3s}
+.face.happy .cheek{opacity:.6}
+.face .beam{opacity:0;transition:opacity .3s}
+.face.scan .beam{opacity:1}
+.face.scan .eye{fill:var(--plasma);animation:none}
+.face.scan .ant.l{animation:wiggleL .35s ease-in-out infinite}
+.face.scan .ant.r{animation:wiggleR .35s ease-in-out infinite}
+.face .glint{opacity:.5}
+.face.scan .glint{animation:glow .5s ease-in-out infinite}
+.face .spark{animation:glow 1.8s ease-in-out infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes glow{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes wiggleL{50%{transform:rotate(-8deg)}}
+@keyframes wiggleR{50%{transform:rotate(8deg)}}
+.speech{position:relative;background:var(--hull-2);border:1px solid color-mix(in srgb,var(--plasma) 45%,var(--rim));border-radius:14px;padding:10px 14px;font-size:14px;max-width:290px;text-align:center}
+.speech::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:12px;background:var(--hull-2);border-left:1px solid color-mix(in srgb,var(--plasma) 45%,var(--rim));border-top:1px solid color-mix(in srgb,var(--plasma) 45%,var(--rim));transform:translateX(-50%) rotate(45deg)}
+.pitch{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pitch h1{font-size:clamp(26px,4.2vw,44px);line-height:1.08;letter-spacing:-.01em}
+.pitch h1 .k{color:var(--plasma);font-family:var(--f-mono);font-weight:500}
+.pitch p{margin:0;color:var(--dim);max-width:60ch;font-size:16px}
+.pitch p b{color:var(--ink);font-weight:600}
+.personas{display:flex;flex-wrap:wrap;gap:8px}
+.persona{display:flex;align-items:center;gap:8px;border:1px solid var(--rim);background:var(--hull-2);border-radius:999px;padding:5px 14px 5px 5px;font-size:14px}
+.persona svg{width:30px;height:30px}
+.persona small{color:var(--faint);font-size:12px}
+.persona[aria-pressed="true"]{border-color:var(--plasma);box-shadow:0 0 0 1px var(--plasma) inset}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--void);border:1px solid var(--rim);border-radius:14px;padding:5px;align-self:flex-start;max-width:100%}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:10px;font-size:14px;color:var(--dim);font-weight:500}
+.tab[aria-selected="true"]{background:var(--plasma);color:var(--plasma-ink);font-weight:600}
+.pane{display:flex;flex-direction:column;gap:12px}
+.samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sample{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--rim);background:var(--hull-2);border-radius:14px;padding:12px 14px;min-width:0}
+.sample:hover{border-color:var(--plasma)}
+.sample[aria-pressed="true"]{border-color:var(--plasma);box-shadow:0 0 0 1px var(--plasma) inset,0 0 24px color-mix(in srgb,var(--plasma) 18%,transparent)}
+.sample b{font-family:var(--f-display);font-weight:500;font-size:14.5px}
+.sample span{font-size:13px;color:var(--dim)}
+.crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who{border:1px solid var(--rim);background:var(--void);border-radius:10px;padding:7px 12px;font-size:14px;display:inline-flex;gap:7px;align-items:center}
+.who[aria-pressed="true"]{border-color:currentColor}
+.who .dot{width:9px;height:9px;border-radius:50%}
+.gap{border:1px solid var(--rim);background:transparent;border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--dim);font-family:var(--f-mono)}
+.gap[aria-pressed="true"]{border-color:var(--aura);color:var(--aura)}
+.msgrow{display:flex;gap:8px}
+.msgrow input{flex:1;min-width:0}
+textarea{width:100%;min-height:110px;border:1px solid var(--rim);background:var(--void);border-radius:12px;padding:12px;font-family:var(--f-mono);font-size:12.5px;resize:vertical}
+.drop{border:1px dashed var(--rim);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+
+/* reading room */
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tpanel{position:relative;overflow:hidden}
+.transcript{display:flex;flex-direction:column;gap:6px;max-height:760px;overflow-y:auto;padding-right:4px}
+.beamline{position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--plasma) 20%,transparent) 70%,color-mix(in srgb,var(--plasma) 65%,transparent) 98%,transparent);pointer-events:none;opacity:0}
+.tpanel.scanning .beamline{animation:sweep 1.6s ease-in-out;opacity:1}
+@keyframes sweep{from{top:-90px}to{top:100%}}
+.msgwrap{display:flex;flex-direction:column;gap:3px;max-width:min(82%,480px)}
+.msgwrap.them{align-self:flex-start;align-items:flex-start}
+.msgwrap.you{align-self:flex-end;align-items:flex-end}
+.msg{text-align:left;padding:8px 12px;border-radius:14px;font-size:14.5px;overflow-wrap:anywhere;border:1px solid transparent;color:var(--ink)}
+.msgwrap.them .msg{background:color-mix(in srgb,var(--them) 15%,var(--hull));border-bottom-left-radius:4px}
+.msgwrap.you .msg{background:color-mix(in srgb,var(--you) 15%,var(--hull));border-bottom-right-radius:4px}
+.msg:hover{border-color:var(--plasma)}
+.stamp{font-family:var(--f-mono);font-size:10.5px;color:var(--faint);padding-inline:4px}
+.note{display:flex;gap:7px;align-items:flex-start;font-size:13px;color:var(--plasma);max-width:330px;margin-top:3px}
+.note svg{width:20px;height:20px;flex:none;margin-top:1px}
+.note span{background:color-mix(in srgb,var(--plasma) 10%,transparent);border:1px solid color-mix(in srgb,var(--plasma) 35%,transparent);border-radius:10px;padding:5px 9px;font-style:italic}
+.decode{font-size:13.5px;background:var(--void);border:1px dashed color-mix(in srgb,var(--plasma) 55%,var(--rim));border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;max-width:100%;margin-top:3px}
+.decode .label{color:var(--plasma)}
+.decode p{margin:0}
+.gapnote{align-self:center;font-family:var(--f-mono);font-size:11.5px;color:var(--faint)}
+.gapnote.slow{color:var(--alert)}
+.daynote{align-self:center;font-size:11px;color:var(--faint);margin-top:8px;text-transform:uppercase;letter-spacing:.12em}
+.empty{color:var(--faint);text-align:center;padding:40px 12px;font-size:14px}
+
+/* the answer */
+.side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.answer{display:flex;flex-direction:column;gap:16px;border-color:color-mix(in srgb,var(--plasma) 45%,var(--rim))}
+.vhead{display:flex;gap:14px;align-items:center}
+.vhead svg{width:56px;height:56px;flex:none}
+.vtitle{font-family:var(--f-display);font-size:clamp(22px,3vw,30px);line-height:1.1}
+.answer.fading .vtitle,.answer.cold .vtitle{color:var(--alert)}
+.answer.warming .vtitle{color:var(--calm)}
+.answer.steady .vtitle{color:var(--aura)}
+.answer.mixed .vtitle,.answer.listening .vtitle{color:var(--plasma)}
+.vline{margin:0;color:var(--ink);font-size:15.5px}
+.answer.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+.meter{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12.5px;color:var(--dim)}
+.meter .track{height:8px;background:var(--hull-2);border-radius:99px;overflow:hidden}
+.meter .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--plasma),var(--aura));transition:width .8s ease}
+.meter b{font-family:var(--f-mono);color:var(--ink);font-weight:500}
+.thennow{display:flex;flex-direction:column;gap:10px}
+.tnhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--rim);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:4px 12px;font-size:12.5px;color:var(--dim)}
+.seg button[aria-pressed="true"]{background:var(--hull-2);color:var(--ink)}
+.tnrow{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center}
+.tnrow .lab{font-size:13px;color:var(--dim);line-height:1.25}
+.tnrow .lab small{display:block;color:var(--faint);font-size:11px}
+.bars{display:flex;flex-direction:column;gap:4px;min-width:0}
+.b{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:center;font-size:11px;color:var(--faint);font-family:var(--f-mono)}
+.b .t{position:relative;height:14px}
+.b .f{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .8s ease;min-width:3px}
+.b .v{position:absolute;top:-1px;font-size:11px;white-space:nowrap;color:var(--dim);padding-left:6px}
+.b.then .f{background:var(--rim)}
+.b.now .f.worse{background:var(--alert)} .b.now .f.better{background:var(--calm)} .b.now .f.same{background:var(--aura)}
+.move{background:var(--void);border:1px solid var(--rim);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.move ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.sendit{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.sendit q{flex:1;min-width:200px;quotes:none;background:color-mix(in srgb,var(--you) 15%,var(--hull));border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:14.5px}
+
+.comms{display:flex;flex-direction:column;gap:12px}
+.log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+.turn{display:flex;gap:9px;align-items:flex-start}
+.turn.you{flex-direction:row-reverse}
+.turn .av{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--hull-2);border:1px solid var(--rim);font-size:11px;font-weight:600}
+.turn .av svg{width:22px;height:22px}
+.bubble{padding:10px 13px;border-radius:14px;background:var(--hull-2);border:1px solid var(--rim);min-width:0;display:flex;flex-direction:column;gap:7px;overflow-wrap:anywhere;font-size:14.5px}
+.turn.you .bubble{background:color-mix(in srgb,var(--plasma) 22%,var(--hull));border-color:color-mix(in srgb,var(--plasma) 40%,var(--rim))}
+.bubble p{margin:0}
+.bubble h3{font-family:var(--f-body);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--plasma);margin-top:3px}
+.bubble ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.bubble em{color:var(--dim)}
+.thinking{color:var(--dim);font-family:var(--f-mono);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--rim);background:transparent;border-radius:999px;padding:5px 11px;font-size:13px;color:var(--dim)}
+.chip:hover{border-color:var(--plasma);color:var(--ink)}
+.askbar{display:flex;gap:8px}
+.askbar input{flex:1;min-width:0}
+.ctx{display:flex;flex-direction:column;gap:6px}
+
+/* why */
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.why h3{font-size:14px;margin-bottom:10px}
+.why p{margin:0;color:var(--dim);font-size:14px}
+.cues{display:flex;flex-wrap:wrap;gap:6px}
+.cue{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--rim);color:var(--dim)}
+.cue.lost{text-decoration:line-through;color:var(--faint);border-style:dashed}
+.cue.kept{color:var(--ink);border-color:var(--ink)}
+.map{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.map div{display:grid;grid-template-columns:80px auto 1fr;gap:8px;align-items:center}
+.map span:first-child{color:var(--faint)}
+.map span:nth-child(2){color:var(--plasma)}
+
+/* see more */
+.more-toggle{align-self:center;display:inline-flex;gap:8px;align-items:center;font-size:15px;padding:12px 22px;border-radius:999px}
+.more{display:flex;flex-direction:column;gap:20px}
+.frow{display:grid;grid-template-columns:70px 1fr auto;gap:12px;padding:9px 0;border-top:1px solid var(--rim);font-size:14px;align-items:center}
+.frow:first-child{border-top:0}
+.sev{font-family:var(--f-mono);font-size:10.5px;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.sev.down{background:rgba(255,138,138,.16);color:var(--alert)}
+.sev.up{background:rgba(142,230,184,.16);color:var(--calm)}
+.sev.flat{background:color-mix(in srgb,var(--plasma) 16%,transparent);color:var(--plasma)}
+.whotag{font-family:var(--f-mono);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.person{display:flex;flex-direction:column;gap:14px}
+.person .whohead{display:flex;align-items:center;gap:10px}
+.swatch{width:10px;height:10px;border-radius:50%;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .v{font-family:var(--f-mono);font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .d{font-size:12px;font-family:var(--f-mono)}
+.stat .k{font-size:11.5px;color:var(--faint)}
+.up{color:var(--calm)} .down{color:var(--alert)} .flat{color:var(--faint)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.chart{display:flex;flex-direction:column;gap:8px;min-width:0}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.log-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.entry{display:flex;flex-direction:column;gap:4px}
+.entry b{font-family:var(--f-mono);font-size:12px;color:var(--plasma);font-weight:500}
+.entry p{margin:0;color:var(--dim);font-size:14px}
+footer{font-size:12.5px;color:var(--faint);max-width:80ch}
+
+@media (max-width:900px){.room{grid-template-columns:1fr}.why{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.log-card{grid-template-columns:1fr}}
+@media (max-width:640px){.hero{grid-template-columns:1fr;padding:18px}.samples{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.msgwrap{max-width:90%}.face{width:140px}.tnrow{grid-template-columns:1fr}.askbar{flex-wrap:wrap}}
+.safe{font-size:13px;color:var(--calm);background:rgba(142,230,184,.10);border:1px solid rgba(142,230,184,.35);border-radius:999px;padding:5px 12px}
+.safe b{font-weight:600}
+.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px dashed color-mix(in srgb,var(--plasma) 55%,var(--rim));border-radius:18px;padding:26px 18px;cursor:pointer;background:color-mix(in srgb,var(--plasma) 6%,transparent);transition:background .2s,border-color .2s}
+.dropzone svg{width:44px;height:44px;color:var(--plasma)}
+.dropzone b{font-size:16px}
+.dropzone span{font-size:13px;color:var(--faint);max-width:46ch}
+.dropzone:hover,.dropzone.over{background:color-mix(in srgb,var(--plasma) 14%,transparent);border-color:var(--plasma)}
+.pace{display:flex;flex-direction:column;gap:14px}
+.pacegrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pacecards{display:flex;flex-direction:column;gap:12px}
+.pacecard{background:var(--void);border:1px solid var(--rim);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.pacecard .big{font-family:var(--f-mono);font-size:clamp(20px,2.6vw,26px);white-space:nowrap}
+.pacecard p{margin:0;font-size:14px;color:var(--dim)}
+.pacecard .who2{display:flex;align-items:center;gap:8px;font-weight:600}
+.pacemark{align-self:stretch;display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:11.5px;color:var(--plasma);margin:6px 0}
+.pacemark::before,.pacemark::after{content:"";flex:1;border-top:1px dashed color-mix(in srgb,var(--plasma) 60%,transparent)}
+.status.live .led{background:var(--alert);box-shadow:0 0 10px var(--alert);animation:pulse 1s ease-in-out infinite}
+.srclabel{font-family:var(--f-mono);font-size:12px;color:var(--plasma);border:1px solid color-mix(in srgb,var(--plasma) 40%,var(--rim));border-radius:999px;padding:3px 10px}
+@media (max-width:900px){.pacegrid{grid-template-columns:1fr}}
+.tmpl summary{cursor:pointer;color:var(--dim);font-size:13.5px}
+.tmpl pre{background:var(--void);border:1px solid var(--rim);border-radius:10px;padding:10px 12px;font-family:var(--f-mono);font-size:12px;overflow-x:auto;margin:8px 0}
+.donate{margin-top:8px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--plasma) 12%,transparent),color-mix(in srgb,var(--aura) 8%,transparent));border:1px solid color-mix(in srgb,var(--plasma) 40%,var(--rim));border-radius:16px;padding:14px}
+.donate p{margin:0;font-size:14px;color:var(--dim)}
+.donate b{color:var(--ink)}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--plasma)}
+.inbox{border-top:1px solid var(--rim);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.inbox p{margin:0}
+.msg.metaonly{font-style:italic;color:var(--dim);font-family:var(--f-mono);font-size:12.5px}
+/* v3: stats first, preferences, then chats; floating co-pilot dock */
+.intro{display:flex;flex-direction:column;gap:6px}
+.intro h1{font-size:clamp(24px,3.6vw,38px);line-height:1.1}
+.intro h1 .k{color:var(--plasma);font-family:var(--f-mono);font-weight:500}
+.intro p{margin:0;color:var(--dim);max-width:62ch}
+.statsgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.answer .vhead{display:flex;gap:14px;align-items:center}
+#bigFace{flex:none}
+.bright{display:flex;flex-direction:column;gap:3px;background:linear-gradient(135deg,rgba(142,230,184,.14),color-mix(in srgb,var(--aura) 10%,transparent));border:1px solid rgba(142,230,184,.35);border-radius:14px;padding:11px 14px}
+.bright span{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--calm)}
+.bright p{margin:0;font-size:14.5px}
+.answer .vhead svg.face{width:104px;height:auto}
+.answer .speech{text-align:left;max-width:none;flex:1}
+.answer .speech::before{top:50%;left:-7px;transform:translateY(-50%) rotate(-45deg)}
+.numbers{display:flex;flex-direction:column;gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--void);border:1px solid var(--rim);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .big{font-family:var(--f-mono);font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .was{font-size:12.5px;color:var(--faint)}
+.tile .chg{align-self:flex-start;font-family:var(--f-mono);font-size:12px;padding:2px 8px;border-radius:999px;margin-top:2px}
+.chg.good{background:rgba(142,230,184,.16);color:var(--calm)} .chg.bad{background:rgba(255,138,138,.16);color:var(--alert)} .chg.same{background:color-mix(in srgb,var(--aura) 14%,transparent);color:var(--aura)}
+.mini{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.mini i{display:block;height:6px;border-radius:99px;min-width:4px;transition:width .8s ease}
+.prefs{display:flex;flex-direction:column;gap:16px}
+.prefgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.pane-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
+.prefs .ctx{display:flex;flex-direction:column;gap:8px}
+.room{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.dock{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.dock-btn{display:flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--plasma) 60%,var(--rim));background:color-mix(in srgb,var(--hull) 94%,transparent);border-radius:999px;padding:6px 14px 6px 6px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 24px color-mix(in srgb,var(--plasma) 25%,transparent);backdrop-filter:blur(6px)}
+.dock-btn svg{width:46px;height:46px}
+.dock-btn:hover{transform:translateY(-2px)}
+.dock-name{font-weight:600;font-size:14px}
+.dock-name::after{content:" ⇅";color:var(--faint);font-weight:400}
+.dock-list{display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--hull) 96%,transparent);border:1px solid var(--rim);border-radius:20px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.dock-opt{display:flex;align-items:center;gap:10px;border:1px solid transparent;background:transparent;border-radius:14px;padding:5px 12px 5px 5px;text-align:left}
+.dock-opt svg{width:44px;height:44px}
+.dock-opt b{display:block;font-size:14px}
+.dock-opt small{color:var(--faint);font-size:12px}
+.dock-opt:hover{background:var(--hull-2)}
+.dock-opt[aria-pressed="true"]{border-color:var(--plasma);background:var(--hull-2)}
+body{padding-bottom:110px}
+@media (max-width:900px){.statsgrid,.prefgrid{grid-template-columns:1fr}}
+@media (max-width:640px){.dock-name{display:none}.dock-btn{padding:5px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="wrap">
+  <div class="bar">
+    <div class="logo">Between <em>the</em> Lines</div>
+    <span class="status" id="status"><span class="led"></span><span id="statusTxt">co-pilot online</span></span>
+  </div>
+
+  <header class="intro">
+    <h1>Ever stared at <span class="k">"k."</span> for twenty minutes?</h1>
+    <p>Upload a chat and your co-pilot reads the tone, timing and energy that texting hides. A sample chat is loaded below so you can look around first.</p>
+  </header>
+
+  <section class="panel prefs" id="start" aria-label="Add a conversation">
+    <div class="sechead" style="margin:0"><h2>Start here: add a conversation</h2><span class="safe" id="safeNote"><b>Private by design.</b> Chats are deleted automatically after each session.</span></div>
+    <div class="prefgrid">
+      <div class="pane-wrap">
+      <div class="tabs" role="tablist" aria-label="Choose how to add a conversation">
+        <button class="tab" role="tab" id="tab-upload" aria-selected="true" aria-controls="pane-upload" type="button">Upload a text file</button>
+        <button class="tab" role="tab" id="tab-shots" aria-selected="false" aria-controls="pane-shots" type="button">Screenshots</button>
+        <button class="tab" role="tab" id="tab-live" aria-selected="false" aria-controls="pane-live" type="button">Live chat</button>
+        <button class="tab" role="tab" id="tab-room" aria-selected="false" aria-controls="pane-room" type="button">Live room</button>
+        <button class="tab" role="tab" id="tab-meta" aria-selected="false" aria-controls="pane-meta" type="button">Metadata</button>
+        <button class="tab" role="tab" id="tab-samples" aria-selected="false" aria-controls="pane-samples" type="button">Samples</button>
+      </div>
+      <div class="pane" id="pane-upload" role="tabpanel" aria-labelledby="tab-upload">
+        <label class="dropzone" id="dropzone" for="fileIn">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h14l10 10v26H14z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 6v10h10M26 36V22m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>Drop your chat's .txt file here</b>
+          <span>or tap to choose one. WhatsApp: open the chat → ⋮ → More → Export chat → Without media.</span>
+        </label>
+        <input type="file" id="fileIn" accept=".txt,text/plain" hidden>
+        <details class="tmpl"><summary>Or paste the chat text</summary>
+          <textarea id="pasteIn" placeholder="[2026-09-03 19:42] Maya: did you see this?&#10;[2026-09-03 19:50] Jordan: haha yes"></textarea>
+          <div class="crow" style="justify-content:space-between"><span class="hint">WhatsApp exports or <code>[YYYY-MM-DD HH:MM] Name: text</code>.</span><button class="btn primary" id="analyzeBtn" type="button">Read it</button></div>
+        </details>
+      </div>
+      <div class="pane" id="pane-shots" role="tabpanel" aria-labelledby="tab-shots" hidden>
+        <div class="drop">
+          <div><b style="font-size:14px">Screenshots</b><div class="hint" id="shotHint">Upload 1–4 screenshots of a chat. Your co-pilot reads them.</div></div>
+          <label class="btn primary" for="shotIn">Choose screenshots</label>
+          <input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        </div>
+      </div>
+      <div class="pane" id="pane-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+        <div class="crow">
+          <span class="hint">Sending as</span>
+          <button class="who" id="whoYou" type="button" aria-pressed="true" style="color:var(--you)"><span class="dot" style="background:var(--you)"></span>You</button>
+          <button class="who" id="whoThem" type="button" aria-pressed="false" style="color:var(--them)"><span class="dot" style="background:var(--them)"></span>Them</button>
+          <button class="btn" id="clearLive" type="button" style="margin-left:auto">Start over</button>
+        </div>
+        <div class="crow" id="gaps"><span class="hint">Sent</span></div>
+        <form class="msgrow" id="liveForm">
+          <input type="text" id="liveMsg" autocomplete="off" placeholder="Type a message…" aria-label="Message">
+          <button class="btn primary" type="submit">Send</button>
+        </form>
+        <span class="hint">Play both sides. Your co-pilot reacts to every message and calls a verdict at 6 or more.</span>
+      </div>
+      <div class="pane" id="pane-room" role="tabpanel" aria-labelledby="tab-room" hidden>
+        <p class="hint" style="margin:0;font-size:14px;color:var(--dim)">Two groupmates text each other from their own devices while the audience watches the analysis update live. Everyone opens this page and this tab.</p>
+        <div class="crow" id="roomBtns">
+          <button class="who" id="joinA" type="button" style="color:var(--you)"><span class="dot" style="background:var(--you)"></span>Join as Person A</button>
+          <button class="who" id="joinB" type="button" style="color:var(--them)"><span class="dot" style="background:var(--them)"></span>Join as Person B</button>
+          <button class="btn" id="watchBtn" type="button">Just watch</button>
+        </div>
+        <form class="msgrow" id="roomForm" hidden>
+          <input type="text" id="roomMsg" autocomplete="off" maxlength="500" placeholder="Message your groupmate…" aria-label="Room message">
+          <button class="btn primary" type="submit">Send</button>
+        </form>
+        <div class="crow" style="justify-content:space-between">
+          <span class="hint" id="roomStatus">Connecting to the live room…</span>
+          <div class="crow"><button class="btn" id="roomNew" type="button">Start fresh</button><button class="btn" id="roomEnd" type="button">End session</button></div>
+        </div>
+      </div>
+      <div class="pane" id="pane-meta" role="tabpanel" aria-labelledby="tab-meta" hidden>
+        <p class="hint" style="margin:0;font-size:14px;color:var(--dim)">Rather not share the actual texts? Send just the <b>metadata</b>: when each message was sent, who sent it, and a few counts. No words needed.</p>
+        <textarea id="metaIn" placeholder="Paste CSV or JSON metadata here, or choose a file."></textarea>
+        <div class="crow" style="justify-content:space-between">
+          <span class="hint">Columns: <code>timestamp</code>, <code>sender</code> (me / them), then any of <code>words</code>, <code>emoji</code>, <code>question</code>, <code>sentiment</code> (−1 to 1), <code>text</code>.</span>
+          <div class="crow">
+            <label class="btn" for="metaFile">Choose .csv or .json</label>
+            <input type="file" id="metaFile" accept=".csv,.json,text/csv,application/json,text/plain" hidden>
+            <button class="btn primary" id="metaBtn" type="button">Read metadata</button>
+          </div>
+        </div>
+        <details class="tmpl">
+          <summary>See the template</summary>
+          <pre id="metaTmpl">timestamp,sender,words,emoji,question,sentiment
+2026-11-02 19:42,me,12,1,yes,0.6
+2026-11-02 19:51,them,9,2,yes,0.7
+2026-11-03 08:15,me,6,0,no,0.2
+2026-11-03 13:40,them,2,0,no,-0.1</pre>
+          <div class="crow"><button class="btn" id="tmplCopy" type="button">Copy template</button><button class="btn" id="tmplUse" type="button">Try the template</button></div>
+        </details>
+      </div>
+      <div class="pane" id="pane-samples" role="tabpanel" aria-labelledby="tab-samples" hidden><div class="samples" id="samples"></div></div>
+      </div>
+      <div class="ctx">
+        <span class="label">Anything your co-pilot should know?</span>
+        <label class="hint" for="ctxIn">Context the texts can't show (optional)</label>
+        <input type="text" id="ctxIn" maxlength="300" placeholder="e.g. we argued on Friday, or they just started a new job">
+        <span class="hint">Names are swapped for "You" and "Them". Dates and times are kept.</span>
+        <div class="donate" id="donate">
+          <span class="label">Help the research</span>
+          <p>Send your chat's <b>anonymized stats</b> to the Between The Lines team: timing, who sent each message and simple counts. Never the words, never names.</p>
+          <label class="check" for="donateOk"><input type="checkbox" id="donateOk"> I agree to share these anonymized stats</label>
+          <div class="crow"><button class="btn primary" id="donateBtn" type="button" disabled>Send my stats</button><span class="hint" id="donateMsg"></span></div>
+          <div class="inbox" id="inbox" hidden><span class="label">Team inbox (only you see this)</span><p id="inboxTxt"></p><button class="btn" id="inboxCopy" type="button">Copy all as JSON</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="statsgrid">
+    <section class="panel answer" id="answer" aria-live="polite">
+      <div class="vhead">
+        <div id="bigFace"></div>
+        <div class="speech" id="speech">Pick a conversation and I'll read it!</div>
+      </div>
+      <div><span class="label" id="ansLabel">The answer</span><div class="vtitle" id="vTitle">Reading…</div></div>
+      <p class="vline" id="vLine"></p>
+      <div class="bright" id="bright"><span id="brightLab">Bright spot</span><p id="brightTxt"></p></div>
+      <div class="meter" id="meter"><span>How sure</span><div class="track"><div class="fill" id="meterFill" style="width:0%"></div></div><b id="meterVal">—</b></div>
+      <div class="move" id="move">
+        <span class="label" id="moveLabel">Your move</span>
+        <ol id="steps"></ol>
+        <div class="sendit"><q id="sendMsg"></q><button class="btn" id="copyBtn" type="button">Copy</button></div>
+      </div>
+    </section>
+
+    <section class="panel numbers" id="numbers" aria-label="The numbers">
+      <div class="sechead" style="margin:0"><h2>The numbers</h2><div class="crow"><span class="srclabel" id="srcLabel"></span><span class="hint" id="splitNote2"></span><div class="seg" id="seg"><button type="button" data-w="Them" aria-pressed="true">Them</button><button type="button" data-w="You" aria-pressed="false">You</button></div></div></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="sechead" style="margin:6px 0 0"><span class="label">Week by week</span><div class="legend" id="legend"></div></div>
+      <div class="charts">
+        <div class="chart"><span class="label">Messages sent</span><div id="c1"></div></div>
+        <div class="chart"><span class="label">Median reply time</span><div id="c2"></div></div>
+        <div class="chart"><span class="label">Warmth</span><div id="c3"></div></div>
+      </div>
+      <p class="empty" id="numbersEmpty" hidden>Numbers show up once there are 6 or more messages from both sides.</p>
+    </section>
+  </div>
+
+  <section class="panel pace" id="pacePanel" aria-label="Pace check">
+    <div class="sechead" style="margin:0"><h2>Pace check</h2><span class="hint">Every dot is one reply. Higher means slower. The line is the typical pace.</span></div>
+    <div class="pacegrid">
+      <div class="fig" id="paceFig"></div>
+      <div class="pacecards" id="paceCards"></div>
+    </div>
+  </section>
+
+  <div class="room">
+    <section class="panel tpanel" id="tpanel" aria-label="Conversation">
+      <div class="beamline" aria-hidden="true"></div>
+      <div class="sechead"><h2 id="tTitle">The chat</h2><div class="crow"><button class="btn" id="swapBtn" type="button" style="padding:4px 10px;font-size:12.5px">I'm the other side</button></div></div>
+      <div class="transcript" id="transcript"></div>
+      <p class="hint" style="margin:10px 0 0">Tap any message to decode it.</p>
+    </section>
+    <section class="panel comms" aria-label="Ask your co-pilot">
+      <div class="sechead" style="margin:0"><h2 id="askTitle">Ask Vela</h2><span class="hint" id="modeNote"></span></div>
+      <div class="log" id="log"></div>
+      <div class="chips" id="chips"></div>
+      <form class="askbar" id="askForm">
+        <input type="text" id="q" autocomplete="off" placeholder="What are you wondering?" aria-label="Your question">
+        <button class="btn primary" id="askBtn" type="submit">Ask</button>
+        <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="panel why" aria-label="Why this exists">
+    <div><h3>Face to face you get</h3><div class="cues"><span class="cue kept">words</span><span class="cue">tone of voice</span><span class="cue">expressions</span><span class="cue">pauses</span><span class="cue">energy</span></div></div>
+    <div><h3>Over text you get</h3><div class="cues"><span class="cue kept">words</span><span class="cue lost">tone of voice</span><span class="cue lost">expressions</span><span class="cue lost">pauses</span><span class="cue lost">energy</span></div><p style="margin-top:10px">That's why "sure." can feel like a threat.</p></div>
+    <div><h3>Your co-pilot recovers</h3><div class="map"><div><span>pauses</span><span>→</span><span>reply time</span></div><div><span>energy</span><span>→</span><span>warmth</span></div><div><span>interest</span><span>→</span><span>questions asked</span></div><div><span>effort</span><span>→</span><span>length, who texts first</span></div></div></div>
+  </section>
+
+  <button class="btn more-toggle" id="moreBtn" type="button" aria-expanded="false" aria-controls="more">See the full data ↓</button>
+  <div class="more" id="more" hidden>
+    <section class="panel"><div class="sechead"><h2>Everything that changed</h2><span class="hint" id="splitNote"></span></div><div id="frows"></div></section>
+    <div class="grid" id="people"></div>
+    <section class="panel">
+      <div class="sechead"><h2>Ship's log · what's next</h2><span class="hint">stardate 2026.12</span></div>
+      <div class="log-card">
+        <div class="entry"><b>NEXT STEPS</b><p>Refine the actual project itself. (We know.) Real sentiment models, more chat formats, a server so it works anywhere.</p></div>
+        <div class="entry"><b>GROWTH PLAN</b><p>Eat its vegetables and drink lots of milk.</p></div>
+        <div class="entry"><b>WHO IT HELPS</b><p>Anyone who has reread a text five times trying to figure out what it meant. So, everyone.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>Chats are deleted automatically after each session. Your co-pilot reads patterns, not minds. Texting habits are clues, not proof of how someone feels. Use the reading to start a real conversation. All sample chats are fictional.</footer>
+</div>
+
+<div class="dock" id="dock">
+  <div class="dock-list" id="dockList" hidden role="group" aria-label="Choose a co-pilot"></div>
+  <button class="dock-btn" id="dockBtn" type="button" aria-expanded="false" aria-controls="dockList" title="Switch co-pilot"><span id="dockFace"></span><span class="dock-name" id="dockName">Vela</span></button>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const MIN = 60000, HOUR = 60*MIN, DAY = 24*HOUR, NEW_CONVO = 8*HOUR;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function stars(){
+  const c = $("stars"), d = window.devicePixelRatio||1, w = innerWidth, h = innerHeight;
+  c.width = w*d; c.height = h*d; const x = c.getContext("2d"); x.scale(d,d);
+  const cs = getComputedStyle(document.documentElement), st = cs.getPropertyValue("--star").trim() || "238,239,255", st2 = cs.getPropertyValue("--star2").trim() || "182,156,255";
+  const dens = document.documentElement.dataset.persona === "patrick" ? 0.45 : 1;
+  let s = 11; const r = () => (s = (s*16807) % 2147483647) / 2147483647;
+  for(let i=0;i<Math.round(w*h/2400);i++){ const a = r()*0.6+0.15, big = r()>0.97;
+    x.fillStyle = big ? `rgba(${st2},${a})` : `rgba(${st},${a*dens})`; x.beginPath(); x.arc(r()*w, r()*h, big?1.6:r()*0.9+0.3, 0, 7); x.fill(); }
+}
+stars(); addEventListener("resize", () => { clearTimeout(stars.t); stars.t = setTimeout(stars, 200); });
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gen(S){
+  const r = mulberry(S.seed), pick = a => a[Math.floor(r()*a.length)];
+  const logu = ([a,b]) => Math.exp(Math.log(a)+r()*(Math.log(b)-Math.log(a)))*MIN;
+  const start = new Date(S.start).getTime(), out = []; let last = 0;
+  const say = (k,p,open) => { const c = S[k], w = r() < c.warm(p); return { x: pick(open ? (w?c.wo:c.co) : (w?c.wr:c.cr)), w }; };
+  const nextStart = d => { let t = start + d*DAY + (8 + r()*13)*HOUR; if(t < last + NEW_CONVO + HOUR) t = last + NEW_CONVO + HOUR; return t; };
+  for(let d=0; d<S.days; d++){
+    const p = d/S.days;
+    if(S.script && d===S.script.day){ let t = nextStart(d); S.script.msgs.forEach(m=>{ t += (m.gap||0)*MIN; out.push({t, s:m.s, x:m.x}); }); last = t; continue; }
+    if(r() > S.convo(p)) continue;
+    let t = nextStart(d), k = r() < S.initA(p) ? "A" : "B";
+    out.push({t, s:k, x:say(k,p,true).x});
+    const [lo,hi] = S.len(p), n = Math.round(lo + r()*(hi-lo));
+    for(let i=0;i<n;i++){
+      const same = r() < 0.12, nk = same ? k : (k==="A"?"B":"A"), m = say(nk,p,false);
+      t += same ? (0.2 + r()*2)*MIN : logu(m.w ? S[nk].fast : S[nk].slow);
+      out.push({t, s:nk, x:m.x}); k = nk;
+    }
+    last = t;
+  }
+  let t = Math.max(last + NEW_CONVO + HOUR, start + S.days*DAY + 18*HOUR);
+  S.ending.forEach(m => { t += (m.gap||0)*MIN; out.push({t, s:m.s, x:m.x}); });
+  return out.map(m => ({t:m.t, s:S[m.s].name, x:m.x}));
+}
+const SAMPLES = [
+  { id:"fade", title:"The Slow Fade", tag:"Maya wonders if Jordan is pulling away.", me:"Maya", seed:42, start:"2026-08-17T00:00:00", days:56,
+    convo:p=>0.92-0.35*p, len:p=>p<0.5?[5,12]:[2,5], initA:p=>0.5+0.4*Math.min(1,p*1.4),
+    A:{ name:"Maya", warm:()=>1, fast:[1,18], slow:[1,18],
+      wo:["Morning! Did you end up going to that ramen place?","Okay you have to see this video of a cat stuck in a cereal box 😂","How did the presentation go??","I'm making pasta again, don't judge","Thinking about the lake trip, are we still on for the 20th?","Just finished the book you recommended. That ending!!","Long day. How's yours going?","Hey! Free this weekend?"],
+      wr:["haha stop 😂","wait really?","that's so good to hear","omg same","okay that makes sense","love that","lol yes","I'd be down","aw that's sweet","how are you feeling about it?","what are you up to later?","no way!","I miss hanging out","you good? you've been quiet","no worries if you're busy!"], co:[], cr:[] },
+    B:{ name:"Jordan", warm:p=>p<0.4?0.96:p<0.62?1-(p-0.4)*4:0.1, fast:[1,15], slow:[40,320],
+      wo:["Okay I can't stop thinking about that taco truck, we're going back this week","Good morning!! What's the plan today?","You will not believe what happened at work 😂","Found a hiking trail we have to try, sending pics later"],
+      wr:["Haha that's amazing, tell me everything","Yes!! I'm so in, what time works for you?","That made my whole day 😊","Wait that's so cool, how did you find it?","No way, I love that! We should go together","That's hilarious 😂 you always find the best stuff","Of course! How are you feeling about everything?","Definitely, count me in!"],
+      co:["hey","what's up"], cr:["haha yeah","nice","busy rn, talk later","sorry just saw this","ok","yeah maybe","lol","cool","sounds good","been a crazy week","not sure yet","sorry, slammed at work"] },
+    ending:[{s:"A", x:"Are we still doing the lake trip this weekend? I was really looking forward to it"},{s:"B", x:"yeah maybe, we'll see", gap:312}] },
+  { id:"crush", title:"New Crush", tag:"Alex and Riley went from awkward to… something.", me:"Alex", seed:7, start:"2026-09-01T00:00:00", days:42,
+    convo:p=>0.5+0.45*p, len:p=>p<0.35?[2,5]:[6,12], initA:p=>0.75-0.35*p,
+    A:{ name:"Alex", warm:p=>0.35+0.65*p, fast:[1,8], slow:[10,60],
+      wo:["okay I have to tell you something funny","good morning!! ☀️","thinking about that thing you said yesterday 😂","what are you up to tonight?"],
+      wr:["haha no way!!","omg that's adorable","wait tell me more","you're actually so funny","yes!! I'd love that","how was your day though?","that sounds amazing"],
+      co:["hey, how's your week going?","hi! did you finish that show?"], cr:["nice!","haha","oh cool","that's fair"] },
+    B:{ name:"Riley", warm:p=>0.12+0.88*p, fast:[1,6], slow:[30,200],
+      wo:["I just saw a dog that looked exactly like the one you described 😂","can't stop listening to that playlist you sent","morning!! what's the plan today?","okay you HAVE to try this coffee place"],
+      wr:["hahaha stop 😂","that's the best thing I've heard all week","okay you're kind of amazing","yes!! when?","wait I love that","tell me everything","same!! what else do you like?"],
+      co:["hey","hi :)"], cr:["lol","cool","oh nice","yeah","haha true"] },
+    ending:[{s:"B", x:"okay real question... are you free friday? 👀"},{s:"A", x:"YES. I mean yes, I'm free 😂", gap:1}] },
+  { id:"mom", title:"Mom vs. Theo", tag:"Mom sends paragraphs. Theo sends \"k\". Is Theo mad?", me:"Mom", seed:3, start:"2026-09-15T00:00:00", days:56,
+    convo:()=>0.8, len:()=>[2,5], initA:()=>0.85,
+    A:{ name:"Mom", warm:()=>1, fast:[2,30], slow:[2,30],
+      wo:["Good morning sweetheart!! Did you remember to eat breakfast? Love you ❤️","Your aunt says hi! She saw your picture and says you look so grown up 😊","Did you see the weather?? Bring a jacket!! It's going to be cold","Dad fixed the sink!!! Only took 3 hours lol","Call me when you get a chance, nothing urgent, just miss your voice ❤️","Are you drinking enough water??"],
+      wr:["Okay sweetie! Love you ❤️","That's wonderful!! So proud of you 😊","Haha you're so funny","Make sure you get some sleep!!","Okay! Let me know if you need anything at all"], co:[], cr:[] },
+    B:{ name:"Theo", warm:()=>0.15, fast:[3,30], slow:[20,150],
+      wo:["thanks mom love you","haha that's actually funny"], wr:["thanks mom, love you ❤️","haha that's actually funny","yes I ate a vegetable today"],
+      co:["hey","mom"], cr:["k","ok","yep","lol","sounds good","ok love u","👍","ya"] },
+    ending:[{s:"A", x:"Are you coming home for Thanksgiving?? 🦃❤️ We miss you!!"},{s:"B", x:"ya", gap:41}] },
+  { id:"cold", title:"Roommate Cold War", tag:"Kai and Dana. Something about the dishes.", me:"Kai", seed:19, start:"2026-08-24T00:00:00", days:49,
+    convo:()=>0.8, len:p=>p<0.45?[4,10]:[1,4], initA:()=>0.5,
+    script:{ day:22, msgs:[{s:"B", x:"can we talk about the dishes"},{s:"A", x:"sure.", gap:48},{s:"B", x:"it's been 4 days", gap:3},{s:"A", x:"fine. I'll do them.", gap:95}] },
+    A:{ name:"Kai", warm:p=>p<0.45?0.9:0.12, fast:[1,15], slow:[30,240],
+      wo:["want to get tacos tonight?","the cat knocked over your plant again 😂 sorry","movie night?? I'll make popcorn","grabbing groceries, need anything?"],
+      wr:["haha yes","omg same","you're the best","deal!","lol she's a menace","sounds great!"], co:["rent is due friday.","your package came."], cr:["fine.","ok.","sure.","whatever works","noted.","k."] },
+    B:{ name:"Dana", warm:p=>p<0.45?0.88:0.1, fast:[1,15], slow:[30,240],
+      wo:["home in 10, want anything?","just saw the funniest thing at work 😂","can we watch the new episode tonight??","I made way too much soup, want some?"],
+      wr:["hahaha","yesss","thank you!!","you're a lifesaver","omg stop 😂","perfect"], co:["the dishes are still there.","someone left the door unlocked."], cr:["ok.","I'll handle it.","fine.","can you not.","noted","sure."] },
+    ending:[{s:"A", x:"are you still mad about the dishes?"},{s:"B", x:"no.", gap:188}] }
+];
+
+/* ---------- parsing ---------- */
+const RE_ISO = /^\[?(\d{4})-(\d{2})-(\d{2})[ T,]+(\d{1,2}):(\d{2})(?::\d{2})?\]?\s*[-–]?\s*([^:\n]{1,40}?):\s(.*)$/;
+const RE_US  = /^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp]\.?[Mm]\.?)?\]?\s*[-–]?\s*([^:\n]{1,40}?):\s(.*)$/;
+function parse(raw){
+  const msgs = [];
+  for(let line of raw.replace(/[  ‎]/g," ").split(/\r?\n/)){
+    if(!line.trim()) continue;
+    let m = line.match(RE_ISO), t, s, x;
+    if(m){ t = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]).getTime(); s=m[6]; x=m[7]; }
+    else if((m = line.match(RE_US))){
+      let a=+m[1], b=+m[2], y=+m[3]; if(y<100) y+=2000; let mo=a, da=b; if(a>12){mo=b;da=a;}
+      let h=+m[4]; const ap=(m[6]||"").toLowerCase(); if(ap.startsWith("p")&&h<12)h+=12; if(ap.startsWith("a")&&h===12)h=0;
+      t = new Date(y, mo-1, da, h, +m[5]).getTime(); s=m[7]; x=m[8];
+    }
+    if(t) msgs.push({t, s:s.trim(), x:x.trim()});
+    else if(msgs.length) msgs[msgs.length-1].x += "\n"+line.trim();
+  }
+  return msgs.filter(m=>!/^<media omitted>$/i.test(m.x));
+}
+function pickPeople(msgs){
+  const counts = {}; msgs.forEach(m=>counts[m.s]=(counts[m.s]||0)+1);
+  const people = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).slice(0,2);
+  return { msgs: msgs.filter(m=>people.includes(m.s)).sort((a,b)=>a.t-b.t), people, others: Object.keys(counts).length - people.length };
+}
+
+/* ---------- features + analysis ---------- */
+const POS = new Set("love loved lovely amazing great good happy fun excited awesome sweet best haha hahaha hahahaha lol yes yesss yay definitely glad miss beautiful perfect thanks thank enjoy enjoyed hilarious wonderful cute proud fantastic absolutely course adorable lifesaver deal funny".split(" "));
+const NEG = new Set("sorry busy tired ugh sad bad hate annoyed upset stressed slammed whatever fine ok k meh crazy mad noted".split(" "));
+const HEDGE = [/\bmaybe\b/i,/\bnot sure\b/i,/we'?ll see/i,/\bidk\b/i,/\blater\b/i,/\bbusy\b/i];
+const EMO = /[\u{1F600}-\u{1F64F}\u{1F90C}-\u{1F9FF}❤\u{1F496}-\u{1F49F}☕\u{1F525}✨☀\u{1F440}\u{1F983}\u{1F44D}]/gu;
+function feat(m){
+  if(m.meta){ const M = m.meta, t = m.x || "";
+    const tw = (t.toLowerCase().match(/[a-z']+/g)||[]), emo = M.emoji ?? (t.match(EMO)||[]).length, ex = Math.min(2,(t.match(/!/g)||[]).length);
+    const words = M.words ?? tw.length, hedge = HEDGE.filter(r=>r.test(t)).length, dot = /^[a-z ,']{1,20}\.$/i.test(t.trim()) ? 1 : 0;
+    let pos=0,neg=0; tw.forEach(w=>{ if(POS.has(w))pos++; if(NEG.has(w))neg++; });
+    const base = M.sentiment!=null ? M.sentiment*2.5 : pos - neg - 0.6*hedge - 0.5*dot;
+    Object.assign(m, { words, q: M.question ?? t.includes("?"), hedge, emo, ex, dot, warm: base + 0.6*emo + 0.4*ex + Math.min(1, words/12)*0.5 });
+    return; }
+  const words = (m.x.toLowerCase().match(/[a-z']+/g)||[]);
+  let pos=0,neg=0; words.forEach(w=>{ if(POS.has(w))pos++; if(NEG.has(w))neg++; });
+  const emo=(m.x.match(EMO)||[]).length, ex=Math.min(2,(m.x.match(/!/g)||[]).length), hedge=HEDGE.filter(r=>r.test(m.x)).length;
+  const dot = /^[a-z ,']{1,20}\.$/i.test(m.x.trim()) ? 1 : 0;   // the dreaded "fine."
+  Object.assign(m, { words: words.length || (emo?1:0), q: m.x.includes("?"), hedge, emo, ex, dot,
+    warm: pos - neg + 0.6*emo + 0.4*ex - 0.6*hedge - 0.5*dot + Math.min(1, words.length/12)*0.5 });
+}
+const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y), h=s.length>>1; return s.length%2?s[h]:(s[h-1]+s[h])/2; };
+const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+
+function analyze({msgs, people}){
+  msgs.forEach(feat);
+  msgs.forEach((m,i)=>{ const prev = msgs[i-1]; m.i = i;
+    m.init = !prev || (m.t - prev.t) >= NEW_CONVO;
+    m.reply = prev && prev.s !== m.s && !m.init ? (m.t - prev.t) : null; });
+  const t0 = msgs[0].t, t1 = msgs[msgs.length-1].t, mid = t0 + (t1-t0)/2, span = Math.max(1,(t1-t0)/DAY);
+  const stats = (list, d) => { const res = {}; for(const p of people){
+      const mine = list.filter(m=>m.s===p), inits = list.filter(m=>m.init);
+      res[p] = { n: mine.length, perDay: mine.length/d, reply: median(mine.filter(m=>m.reply!=null).map(m=>m.reply/MIN)),
+        words: mean(mine.map(m=>m.words)), warm: mean(mine.map(m=>m.warm)),
+        q: mine.length? mine.filter(m=>m.q).length/mine.length : 0,
+        initShare: inits.length? inits.filter(m=>m.s===p).length/inits.length : 0 }; } return res; };
+  const all = stats(msgs, span), E = stats(msgs.filter(m=>m.t<mid), span/2), R = stats(msgs.filter(m=>m.t>=mid), span/2);
+  const nW = Math.max(1, Math.ceil((t1-t0+1)/(7*DAY)));
+  const weeks = Array.from({length:nW},(_,i)=>({start:t0+i*7*DAY})), weekly = {};
+  for(const p of people){
+    weekly[p] = {n:Array(nW).fill(0)};
+    const rb = Array.from({length:nW},()=>[]), wb = Array.from({length:nW},()=>[]);
+    msgs.filter(m=>m.s===p).forEach(m=>{ const w=Math.min(nW-1,Math.floor((m.t-t0)/(7*DAY))); weekly[p].n[w]++; wb[w].push(m.warm); if(m.reply!=null) rb[w].push(m.reply/MIN); });
+    weekly[p].reply = rb.map(median); weekly[p].warm = wb.map(mean);
+  }
+  const enough = msgs.length >= 6 && people.length === 2;
+  return {msgs, people, all, E, R, weeks, weekly, t0, t1, mid, enough, findings: enough ? findings(people, E, R) : []};
+}
+
+const fmtDur = m => m==null?"—": m<1?"<1 min": m<60?`${Math.round(m)} min`: m<1440?`${(m/60).toFixed(m<600?1:0)} h`:`${(m/1440).toFixed(1)} d`;
+const pct = x => `${Math.round(x*100)}%`;
+
+
+const TAGS = { fade:"Are they pulling away?", crush:"Awkward at first… and now?", mom:"Paragraphs vs. \"k\". Are they mad?", cold:"Something about the dishes." };
+
+/* ---------- labels: names are cut, You/Them kept ---------- */
+const S = p => p==="You" ? "You" : "They";       // subject (both take plural verbs)
+const P = p => p==="You" ? "Your" : "Their";      // possessive
+
+/* ---------- findings ---------- */
+function findings(people, E, R){
+  const out = [], add = (sev, dir, key, p, text, then, now) => out.push({sev, dir, key, p, text, then, now});
+  for(const p of people){
+    const e=E[p], r=R[p];
+    if(e.reply!=null && r.reply!=null){ const ratio = r.reply/Math.max(e.reply,0.5);
+      if(ratio>=3) add("big",-1,"reply",p, `${P(p)} replies got way slower`, fmtDur(e.reply), fmtDur(r.reply));
+      else if(ratio>=1.6) add("mid",-1,"reply",p, `${S(p)} reply more slowly`, fmtDur(e.reply), fmtDur(r.reply));
+      else if(ratio<=0.33) add("big",1,"reply",p, `${S(p)} reply way faster now`, fmtDur(e.reply), fmtDur(r.reply));
+      else if(ratio<=0.6) add("mid",1,"reply",p, `${S(p)} reply faster`, fmtDur(e.reply), fmtDur(r.reply)); }
+    if(e.words && r.words){ const ch = r.words/e.words;
+      if(ch<=0.55) add("big",-1,"len",p, `${P(p)} messages got much shorter`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
+      else if(ch<=0.75) add("mid",-1,"len",p, `${P(p)} messages are shorter`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
+      else if(ch>=1.6) add("big",1,"len",p, `${P(p)} messages got much longer`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
+      else if(ch>=1.3) add("mid",1,"len",p, `${P(p)} messages are longer`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words"); }
+    if(e.warm!=null && r.warm!=null){ const d = r.warm - e.warm;
+      if(d<=-0.9) add("big",-1,"tone",p, `${P(p)} tone went cold`, e.warm.toFixed(2), r.warm.toFixed(2));
+      else if(d<=-0.45) add("mid",-1,"tone",p, `${P(p)} tone cooled a bit`, e.warm.toFixed(2), r.warm.toFixed(2));
+      else if(d>=0.9) add("big",1,"tone",p, `${P(p)} tone heated up`, e.warm.toFixed(2), r.warm.toFixed(2));
+      else if(d>=0.45) add("mid",1,"tone",p, `${P(p)} tone warmed up`, e.warm.toFixed(2), r.warm.toFixed(2)); }
+    const dq = r.q - e.q;
+    if(dq<=-0.15) add(dq<=-0.25?"big":"mid",-1,"q",p, `${S(p)} ask fewer questions`, pct(e.q), pct(r.q));
+    else if(dq>=0.15) add(dq>=0.25?"big":"mid",1,"q",p, `${S(p)} ask more questions`, pct(e.q), pct(r.q));
+  }
+  const [a,b] = people, ea=E[a].initShare, ra=R[a].initShare;
+  if(Math.abs(ra-ea)>=0.15){ const who = ra>ea?a:b, other = who===a?b:a;
+    out.push({sev:Math.abs(ra-ea)>=0.3?"big":"mid", dir:-1, key:"init", p:other, pos:who, text:`${S(who)} start most conversations now`, then:pct(E[who].initShare), now:pct(R[who].initShare)}); }
+  const vr = (R[a].perDay+R[b].perDay)/Math.max(0.01,E[a].perDay+E[b].perDay);
+  if(vr<=0.7) add(vr<=0.5?"big":"mid",-1,"vol",null, `You two text less overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
+  else if(vr>=1.5) add(vr>=2?"big":"mid",1,"vol",null, `You two text more overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
+  const order={big:0,mid:1}; out.sort((x,y)=>order[x.sev]-order[y.sev]);
+  return out;
+}
+
+/* ---------- personas ---------- */
+const BEAM = `<polygon class="beam" points="50,92 90,92 132,160 8,160" fill="url(#beamg)"/>`;
+const DEFS = (a,b,c) => `<defs><radialGradient id="sk-${a}" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient><linearGradient id="beamg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B69CFF" stop-opacity=".55"/><stop offset="1" stop-color="#B69CFF" stop-opacity="0"/></linearGradient></defs>`;
+const MOUTH = `<path class="mouth" d="M60 116 Q70 122 80 116" stroke="#2A1F63" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+const PERSONAS = {
+  vela: { name:"Vela", kind:"alien co-pilot", color:"#9C82F2",
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Vela, a three-eyed alien">${DEFS("vela","#E2D7FF","#5A44B8")}${BEAM}
+      <g class="ant l"><path d="M58 30 C54 18 48 12 40 8" stroke="#9C82F2" stroke-width="3" fill="none" stroke-linecap="round"/><circle class="tip" cx="40" cy="8" r="5" fill="#6FD6FF"/></g>
+      <g class="ant r"><path d="M82 30 C86 18 92 12 100 8" stroke="#9C82F2" stroke-width="3" fill="none" stroke-linecap="round"/><circle class="tip" cx="100" cy="8" r="5" fill="#6FD6FF"/></g>
+      <path d="M70 26 C104 26 122 52 120 82 C118 112 96 138 70 140 C44 138 22 112 20 82 C18 52 36 26 70 26 Z" fill="url(#sk-vela)"/>
+      <path class="brow" d="M38 64 L58 58" stroke="#2A1F63" stroke-width="3.5" stroke-linecap="round"/><path class="brow" d="M102 64 L82 58" stroke="#2A1F63" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse class="eye" cx="50" cy="82" rx="13" ry="17" fill="#0E0A24"/><ellipse class="eye" cx="90" cy="82" rx="13" ry="17" fill="#0E0A24"/><ellipse class="eye" cx="70" cy="54" rx="6" ry="7.5" fill="#0E0A24"/>
+      <g class="pupil"><circle cx="54" cy="76" r="4" fill="#fff" opacity=".92"/><circle cx="94" cy="76" r="4" fill="#fff" opacity=".92"/><circle cx="72" cy="51" r="2" fill="#fff" opacity=".92"/></g>
+      <ellipse class="cheek" cx="36" cy="104" rx="8" ry="4.5" fill="#FF8FD0"/><ellipse class="cheek" cx="104" cy="104" rx="8" ry="4.5" fill="#FF8FD0"/>${MOUTH}</svg>`,
+    hello:"Greetings, Earthling. Hand me a transmission.", scan:"Reading… reading… oh. Interesting.", ansLabel:"Vela's verdict", moveLabel:"Recommended next transmission",
+    titles:{ fading:"Signal fading", warming:"Signal warming up", steady:"Steady signal", cold:"Cold front", mixed:"Mixed signals", listening:"Listening…" },
+    speech:{ fading:"Hmm. My antennae don't love this.", warming:"Oh! My sensors are blushing.", steady:"Nothing alarming. Humans are just like this.", cold:"Brrr. A cold front.", mixed:"Mixed readings. Classic human.", listening:"A live transmission! Keep typing." },
+    quips:{ slow:d=>[`${d} of silence. On my planet that's a whole season.`,`${d} to reply. I've seen comets move faster.`], hedge:["\"Maybe\" detected. Humans say this when they don't want to say no.","Soft maybe. Not a yes."], dot:["One word and a period. Even I know that's ominous."], short:["Low-energy transmission.","Very efficient. Suspiciously efficient."], warm:["Warmth spike detected!","Emoji levels rising. This human is happy."], effort:["Long message plus a question. That's effort."], fast:["Instant reply. Someone was waiting for this one."] },
+    voice:`You are Vela, a friendly, slightly silly alien co-pilot who came to Earth to study human texting. Voice: playful and a little otherworldly (an occasional "Earthling", "transmission", "my antennae"), with at most one light joke.` },
+  bestie: { name:"Bestie", kind:"your best friend", color:"#FF8FC4",
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Bestie, a smiling pink face with sparkles">${DEFS("bestie","#FFD3E8","#E35E9E")}${BEAM}
+      <path class="spark" d="M24 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#FFE27A"/><path class="spark" d="M114 24 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#FFE27A" style="animation-delay:.6s"/>
+      <circle cx="70" cy="84" r="56" fill="url(#sk-bestie)"/>
+      <path class="brow" d="M40 62 L58 56" stroke="#5B1E3E" stroke-width="3.5" stroke-linecap="round"/><path class="brow" d="M100 62 L82 56" stroke="#5B1E3E" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse class="eye" cx="52" cy="82" rx="10" ry="13" fill="#2B0F22"/><ellipse class="eye" cx="88" cy="82" rx="10" ry="13" fill="#2B0F22"/>
+      <g class="pupil"><circle cx="55" cy="77" r="3.6" fill="#fff"/><circle cx="91" cy="77" r="3.6" fill="#fff"/><circle cx="50" cy="87" r="1.6" fill="#fff"/><circle cx="86" cy="87" r="1.6" fill="#fff"/></g>
+      <ellipse class="cheek" cx="36" cy="102" rx="9" ry="5" fill="#FF5E9E"/><ellipse class="cheek" cx="104" cy="102" rx="9" ry="5" fill="#FF5E9E"/>${MOUTH.replace("#2A1F63","#5B1E3E")}</svg>`,
+    hello:"Okay, spill. Show me the texts.", scan:"Wait wait wait, I'm reading…", ansLabel:"Bestie's take", moveLabel:"Here's what I'd do",
+    lines:{ fading:"Okay so, they're replying slower, shorter and colder than at the start. It's not in your head.", warming:"They reply faster, write more and use way more emoji than at the start. They like you.", steady:"Nothing changed. They've always texted like this, so don't spiral.", cold:"You're both being short and cold with each other. Something happened and you two need to talk.", mixed:"Some signs are good, some aren't. Honestly, just ask them." },
+    titles:{ fading:"They're pulling away", warming:"Okay, they're SO into this", steady:"Relax, nothing changed", cold:"You two are in a fight", mixed:"Honestly? Mixed signals", listening:"I'm listening…" },
+    speech:{ fading:"Okay, I love you, but we need to talk about this.", warming:"STOP. This is so cute.", steady:"Breathe. This is fine.", cold:"Oof. The tension is real.", mixed:"Hmm, I'd just ask them.", listening:"Keep going, I'm here." },
+    quips:{ slow:d=>[`${d} to answer?? Interesting.`,`${d} later. Not loving that.`], hedge:["\"Maybe\" is doing a LOT of work here.","That's a soft no wearing a maybe costume."], dot:["The period. The PERIOD."], short:["Dry. So dry.","That's it? That's the whole text?"], warm:["Aww, look at the emojis!","This one's cute, ngl."], effort:["Long text AND a question? They care."], fast:["Replied instantly. Someone was waiting."] },
+    voice:`You are Bestie, the user's supportive but honest best friend. Voice: warm, casual, a bit dramatic in a fun way ("okay so", "real talk"), always on the user's side but you tell the truth even when it stings.` },
+  jamal: { name:"Jamal", kind:"tells it straight", color:"#B07A52",
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Jamal, a smiling man with dark brown skin, a short fade and a trimmed beard">${DEFS("jamal","#9A6847","#4E2E1C")}${BEAM}
+      <circle cx="70" cy="86" r="54" fill="url(#sk-jamal)"/>
+      <path d="M18 80 Q16 34 70 30 Q124 34 122 80 Q118 56 104 48 Q86 40 70 40 Q54 40 36 48 Q22 56 18 80 Z" fill="#17100C"/>
+      <path d="M24 96 Q30 138 70 141 Q110 138 116 96 Q112 120 96 126 Q84 130 70 130 Q56 130 44 126 Q28 120 24 96 Z" fill="#17100C" opacity=".9"/>
+      <path class="brow" d="M40 66 L60 62" stroke="#17100C" stroke-width="4" stroke-linecap="round"/><path class="brow" d="M100 66 L80 62" stroke="#17100C" stroke-width="4" stroke-linecap="round"/>
+      <ellipse class="eye" cx="52" cy="82" rx="7.5" ry="9" fill="#120B07"/><ellipse class="eye" cx="88" cy="82" rx="7.5" ry="9" fill="#120B07"/>
+      <g class="pupil"><circle cx="54.5" cy="79" r="2.6" fill="#fff"/><circle cx="90.5" cy="79" r="2.6" fill="#fff"/></g>
+      <ellipse class="cheek" cx="38" cy="102" rx="8" ry="4" fill="#E07A6A"/><ellipse class="cheek" cx="102" cy="102" rx="8" ry="4" fill="#E07A6A"/>${MOUTH.replace("#2A1F63","#F0C2B0")}</svg>`,
+    hello:"Alright. Show me what they sent.", scan:"Hold up. Let me read this.", ansLabel:"Jamal's call", moveLabel:"Here's your move",
+    lines:{ fading:"They're pulling back. Slower, shorter and colder than when this started. That's real.", warming:"They're into this. Faster replies, longer texts, warmer tone. Keep going.", steady:"Nothing changed. That's just how they text. Don't read into it.", cold:"You both went cold at the same time. Something happened. Handle it face to face.", mixed:"The signals don't agree. Stop guessing and ask them." },
+    titles:{ fading:"They're checking out", warming:"They're locked in", steady:"Nothing's wrong. Relax.", cold:"You two are at war", mixed:"Mixed signals. Ask them.", listening:"I'm listening." },
+    speech:{ fading:"Look. I'm gonna be straight with you.", warming:"Yeah, they like you. Relax.", steady:"You're overthinking it.", cold:"Fix it in person. Today.", mixed:"Stop guessing. Ask.", listening:"Go on." },
+    quips:{ slow:d=>[`${d} to reply. Noted.`,`${d}? They saw it.`], hedge:["\"Maybe\" means no until proven otherwise.","That's a dodge."], dot:["A period like that means they're annoyed."], short:["Low effort.","Dry. Don't chase it."], warm:["Good sign right there.","That's real energy."], effort:["They're putting in work here."], fast:["Fast reply. They were waiting on you."] },
+    voice:`You are Jamal, a confident, protective friend who always tells it straight. Voice: direct, calm and decisive, short punchy sentences ("Look.", "Here's the deal."), encouraging and never mean. Speak in plain, standard English; your personality comes from confidence and honesty, not from slang.` },
+  maria: { name:"Maria", kind:"the gentle one", color:"#F2B8A0",
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Maria, a smiling woman with light skin and long brown hair">${DEFS("maria","#FFE6D4","#E8B394")}${BEAM}
+      <path d="M14 96 Q8 30 70 26 Q132 30 126 96 L130 150 Q108 158 96 140 L44 140 Q32 158 10 150 Z" fill="#6E4127"/>
+      <circle cx="70" cy="86" r="50" fill="url(#sk-maria)"/>
+      <path d="M22 78 Q24 34 70 32 Q116 34 118 78 Q104 52 82 46 Q90 58 86 64 Q70 46 44 52 Q28 60 22 78 Z" fill="#6E4127"/>
+      <path class="brow" d="M42 66 L60 61" stroke="#5A3220" stroke-width="3" stroke-linecap="round"/><path class="brow" d="M98 66 L80 61" stroke="#5A3220" stroke-width="3" stroke-linecap="round"/>
+      <ellipse class="eye" cx="53" cy="84" rx="7" ry="9" fill="#2B1A12"/><ellipse class="eye" cx="87" cy="84" rx="7" ry="9" fill="#2B1A12"/>
+      <g class="pupil"><circle cx="55.5" cy="81" r="2.6" fill="#fff"/><circle cx="89.5" cy="81" r="2.6" fill="#fff"/></g>
+      <ellipse class="cheek" cx="38" cy="104" rx="8" ry="4.5" fill="#F28A8A"/><ellipse class="cheek" cx="102" cy="104" rx="8" ry="4.5" fill="#F28A8A"/>${MOUTH.replace("#2A1F63","#A8434C")}</svg>`,
+    hello:"Hi there. Let's look at this together.", scan:"Okay, let me read this carefully…", ansLabel:"Maria's thoughts", moveLabel:"What I'd gently suggest",
+    lines:{ fading:"They do seem to be pulling back a little. Their replies are slower and shorter than before, and I know that can hurt.", warming:"They're opening up. They reply sooner, write more and sound warmer than when you started talking.", steady:"Nothing has really changed. Their short replies are just their style, not a sign of anything.", cold:"Both of you have grown quieter and cooler. It sounds like something is sitting between you.", mixed:"Some things look hopeful and some don't. A kind, direct question will tell you more than the texts can." },
+    titles:{ fading:"They're drifting a little", warming:"This is going beautifully", steady:"Nothing has changed", cold:"There's tension between you", mixed:"It's honestly unclear", listening:"I'm listening." },
+    speech:{ fading:"Oh, I can see why you've been worried.", warming:"This makes me so happy for you.", steady:"You can breathe. This is just how they text.", cold:"This one needs a real conversation.", mixed:"Let's not guess. Let's ask.", listening:"Take your time." },
+    quips:{ slow:d=>[`${d} before they answered. That can sting.`,`A ${d} pause here. Worth noticing.`], hedge:["\"Maybe\" can mean they're unsure, not uninterested.","A gentle not-yet, I think."], dot:["That period feels a little tense."], short:["A quiet little reply.","Short. They may just be tired."], warm:["Aw, that's a warm one.","You can feel the care in this."], effort:["A long message and a question. They want to connect."], fast:["They answered right away. That's sweet."] },
+    voice:`You are Maria, a warm, gentle and thoughtful friend, a bit like a kind counselor. Voice: soft, reassuring and caring, but still honest; you validate feelings first, then give a clear answer.` },
+  patrick: { name:"Patrick", kind:"very neutral", color:"#9EA3B5",
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Patrick, a plain grey default profile picture">${DEFS("pat","#7C8196","#4C5064")}${BEAM}
+      <circle cx="70" cy="86" r="56" fill="url(#sk-pat)"/>
+      <circle cx="70" cy="70" r="20" fill="#C3C7D4"/>
+      <path d="M32 128 Q36 96 70 96 Q104 96 108 128 Q92 140 70 140 Q48 140 32 128 Z" fill="#C3C7D4"/>
+      <g class="pupil"></g><path class="mouth" d="M60 116 Q70 122 80 116" stroke="none" fill="none"/></svg>`,
+    hello:"Hello. Upload a chat, I guess.", scan:"Reading. Okay.", ansLabel:"Patrick's report", moveLabel:"Next step",
+    titles:{ fading:"Interest: going down.", warming:"Interest: going up.", steady:"No change.", cold:"Both: colder.", mixed:"Unclear.", listening:"Waiting." },
+    lines:{ fading:"Replies slower. Messages shorter. Less warm. Probably less interested.", warming:"Replies faster. Messages longer. More emoji. Probably interested.", steady:"Same as before. They just text like this.", cold:"You both got slower and colder. Something happened.", mixed:"Some up. Some down. Ask them." },
+    speech:{ fading:"It is what it is.", warming:"Okay. Good.", steady:"Nothing to see.", cold:"Hm.", mixed:"Could go either way.", listening:"Okay." },
+    quips:{ slow:d=>[`Reply took ${d}.`], hedge:["Contains \"maybe\". Okay."], dot:["Has a period."], short:["Short message."], warm:["Some emoji. Fine."], effort:["Long message. Has a question."], fast:["Fast reply."] },
+    voice:`You are Patrick, an extremely bland, monotone co-pilot. Voice: flat and deadpan, as few words as possible, no exclamation points, no jokes, no enthusiasm (the blandness is the joke). Still give a clear, correct answer.` }
+};
+/* upbeat pass: every co-pilot is encouraging, even with bad news */
+Object.assign(PERSONAS.vela, {
+  hello:"Greetings, Earthling! Hand me a transmission!", scan:"Reading… reading… ooh, interesting!", moveLabel:"Recommended next transmission",
+  titles:{ fading:"Signal fading (fixable!)", warming:"Signal warming up!", steady:"Steady signal!", cold:"Cold front (thawable!)", mixed:"Mixed signals!", listening:"Listening!" },
+  lines:{ fading:"They've gotten slower, shorter and cooler than at the start. Good news: signals can be boosted, and one honest message can turn this around!", warming:"They reply faster, write more and sound warmer than at the start. My sensors are cheering!", steady:"Nothing changed! They've always texted like this. Short is just their style.", cold:"You both cooled off at the same time. A friendly, face-to-face chat can melt this fast!", mixed:"Some signals went up, some went down. Perfect excuse to just ask them!" },
+  speech:{ fading:"Chin up, Earthling! Signals can always be boosted!", warming:"My antennae are doing a happy dance!", steady:"All calm in this galaxy!", cold:"Brrr! A warm chat will melt this in no time!", mixed:"Ooh, a mystery! Let's investigate.", listening:"Ooh, a live transmission! Keep typing!" },
+  quips:{ slow:d=>[`${d} of silence! On my planet that's a whole season.`,`${d} to reply. Comets are faster, but we'll allow it.`], hedge:["\"Maybe\" detected! Not a no. Not a yes. A mystery!","Soft maybe. Room to make it a yes!"], dot:["One word and a period. Ominous! But fixable."], short:["Low-energy transmission. Maybe they're busy!","Very efficient human."], warm:["Warmth spike detected!","Emoji levels rising! This human is happy."], effort:["Long message plus a question. That's effort!"], fast:["Instant reply! Someone was waiting for this one."] },
+  voice:`You are Vela, a cheerful, upbeat alien co-pilot who came to Earth to study human texting and loves it. Voice: playful, encouraging and a little otherworldly (an occasional "Earthling", "transmission", "my antennae"), with at most one light joke. Even bad news comes with optimism and a way forward.` });
+Object.assign(PERSONAS.bestie, {
+  hello:"Okay, spill! Show me the texts!", scan:"Wait wait wait, reading!!",
+  titles:{ fading:"They're pulling away (for now!)", warming:"Okay, they're SO into this!", steady:"Relax, nothing changed!", cold:"You two had a moment", mixed:"Ooh, mixed signals!", listening:"I'm listening!" },
+  lines:{ fading:"Okay so, they're replying slower, shorter and colder than at the start. It's not in your head, but it's totally fixable. We've got this!", warming:"They reply faster, write more and use way more emoji than at the start. They like you!!", steady:"Nothing changed! They've always texted like this, so no spiraling allowed.", cold:"You're both being a little short with each other. One real talk and you'll be back to normal!", mixed:"Some signs are cute, some are meh. Honestly? Just ask them!" },
+  speech:{ fading:"Okay, a little off, but we are SO fixing this!", warming:"STOP. This is so cute!!", steady:"Good news: nothing's wrong!", cold:"Oof, but nothing a real talk can't fix!", mixed:"Ooh, mystery! Let's just ask!", listening:"Keep going, I'm here!" },
+  quips:{ slow:d=>[`${d} to answer? Okay, we'll let it slide.`,`${d} later. Busy day, maybe!`], hedge:["\"Maybe\" is doing a LOT of work here, lol.","Soft maybe! Still in the game."], dot:["The period! Okay, deep breath."], short:["Dry text alert, but it happens!","Short and sweet. Mostly short."], warm:["Aww, look at the emojis!","This one's so cute!"], effort:["Long text AND a question? They care!"], fast:["Replied instantly! Someone was waiting."] },
+  voice:`You are Bestie, the user's bubbly, supportive and honest best friend. Voice: upbeat, casual and a bit dramatic in a fun way ("okay so", "real talk"), always hyping the user up while still telling the truth.` });
+Object.assign(PERSONAS.jamal, {
+  hello:"Let's go. Show me what they sent!", scan:"Hold up, reading this!",
+  titles:{ fading:"They're cooling off", warming:"They're locked in!", steady:"All good. Relax!", cold:"You two hit a rough patch", mixed:"Mixed signals. Easy fix: ask.", listening:"I'm listening!" },
+  lines:{ fading:"They're pulling back: slower, shorter and colder than when this started. That's real. Good news is you can fix it with one straight conversation.", warming:"They're into this! Faster replies, longer texts, warmer tone. Keep that energy going.", steady:"Nothing changed. That's just how they text. You're good!", cold:"You both went cold at the same time. Squash it face to face and you'll come out stronger.", mixed:"The signals don't agree. Stop guessing and just ask. You've got this." },
+  speech:{ fading:"Real talk, but you've totally got this!", warming:"Yeah, they like you. Big win!", steady:"All good. You're overthinking it!", cold:"Squash it today and move on stronger.", mixed:"Easy fix: just ask.", listening:"Go on, I'm with you!" },
+  quips:{ slow:d=>[`${d} to reply. Busy, maybe. Don't sweat it.`,`${d}? Give them a minute.`], hedge:["\"Maybe\" means not yet. You can work with that.","That's a dodge, but a soft one."], dot:["Period energy. Give it a day, it'll pass."], short:["Low effort here, but don't chase it.","Short one. Keep your cool."], warm:["Good sign right there!","That's real energy!"], effort:["They're putting in work here!"], fast:["Fast reply. They were waiting on you!"] },
+  voice:`You are Jamal, a confident, upbeat friend who always tells it straight and hypes people up. Voice: direct, positive and decisive, short punchy sentences ("Look.", "Here's the deal.", "You've got this."). Speak in plain, standard English; your personality comes from confidence, honesty and encouragement, not slang.` });
+Object.assign(PERSONAS.maria, {
+  hello:"Hi there! Let's look at this together.", scan:"Okay, reading carefully…", moveLabel:"What I'd suggest",
+  titles:{ fading:"They're drifting a little", warming:"This is going beautifully!", steady:"Nothing has changed!", cold:"A little tension, that's all", mixed:"It's a bit unclear", listening:"I'm listening!" },
+  lines:{ fading:"They do seem to be pulling back a little. Their replies are slower and shorter than before. The good news: a kind, honest check-in usually helps a lot!", warming:"They're opening up! They reply sooner, write more and sound warmer than when you started talking. Lovely!", steady:"Nothing has really changed. Their short replies are just their style, so you can relax!", cold:"Both of you have grown quieter. That happens! A gentle conversation can clear the air.", mixed:"Some things look hopeful and some don't. A kind, direct question will tell you more than the texts can." },
+  speech:{ fading:"It's okay! This is very fixable, and you've got this.", warming:"This makes me so happy for you!", steady:"You can breathe easy!", cold:"A warm conversation will help, I promise.", mixed:"Let's not guess. Let's ask!", listening:"Take your time!" },
+  quips:{ slow:d=>[`${d} before they answered. Life gets busy!`,`A ${d} pause here, nothing to panic about.`], hedge:["\"Maybe\" can mean unsure, not uninterested.","A gentle not-yet, I think!"], dot:["That period feels a little tense, but it'll pass."], short:["A quiet little reply. They may just be tired!","Short, but still there!"], warm:["Aw, that's a warm one!","You can feel the care in this!"], effort:["A long message and a question. They want to connect!"], fast:["They answered right away. That's sweet!"] },
+  voice:`You are Maria, a warm, cheerful and thoughtful friend, a bit like a kind counselor. Voice: soft, encouraging and caring but honest; you validate feelings first, give a clear answer, and always end on a hopeful note.` });
+Object.assign(PERSONAS.patrick, {
+  hello:"Hello. Upload a chat. Should be fine.", scan:"Reading. Okay.",
+  titles:{ fading:"Interest: going down. Fixable.", warming:"Interest: going up. Nice.", steady:"No change. Good.", cold:"Both: colder. Solvable.", mixed:"Unclear. Ask.", listening:"Waiting. Fine." },
+  lines:{ fading:"Replies slower. Messages shorter. Less warm. Probably less interested. Could improve.", warming:"Replies faster. Messages longer. More emoji. Probably interested. That's good.", steady:"Same as before. They just text like this. Fine.", cold:"You both got slower and colder. Something happened. Talk it out. Should help.", mixed:"Some up. Some down. Ask them. Simple." },
+  speech:{ fading:"Could be worse. Probably fine.", warming:"Nice. I guess.", steady:"All fine. Nice.", cold:"Hm. Solvable.", mixed:"Could go either way.", listening:"Okay." },
+  quips:{ slow:d=>[`Reply took ${d}. Okay.`], hedge:["Contains \"maybe\". Fine."], dot:["Has a period. Noted."], short:["Short message. Fine."], warm:["Some emoji. Pleasant."], effort:["Long message. Has a question. Good."], fast:["Fast reply. Nice."] },
+  voice:`You are Patrick, an extremely bland, monotone co-pilot who is very mildly positive. Voice: flat and deadpan, as few words as possible, no exclamation points, no jokes, mild reassurance like "Fine." or "Should help." (the blandness is the joke). Still give a clear, correct answer.` });
+let persona = "vela";
+const Pn = () => PERSONAS[persona];
+
+/* ---------- verdict ---------- */
+const NEXT = {
+  fading:{ steps:["Stop double-texting for a few days and see if they reach out.","Ask them directly instead of decoding every text."], msg:"Hey, I've noticed we haven't been talking as much. Everything good with us?" },
+  warming:{ steps:["Keep the momentum: suggest an actual plan.","Match their energy. Don't overthink the wording."], msg:"I've really liked talking to you. Want to hang out this week?" },
+  steady:{ steps:["Don't read into the short replies. That's how they've always texted.","Want more? Call instead of texting."], msg:"Miss hearing your voice! Free for a call this weekend?" },
+  cold:{ steps:["Talk in person, not over text.","Lead with how you feel, not who's to blame."], msg:"Can we talk tonight? I don't like how things have been between us." },
+  mixed:{ steps:["Ask one clear yes-or-no question.","Give it a week, then check the reading again."], msg:"Are you free Friday? I'd like to see you." },
+  listening:{ steps:["Add a few more messages from both sides."], msg:"…" }
+};
+function verdict(){
+  if(!A.enough) return { kind:"listening", conf:0, line:`I need at least 6 messages from both sides to call it (${A.msgs.length}/6).` };
+  const W = f => f.sev==="big"?2:1, sc = { You:{neg:0,pos:0}, Them:{neg:0,pos:0} };
+  for(const f of A.findings){ (f.p ? [f.p] : ["You","Them"]).forEach(p=>{ f.dir<0 ? sc[p].neg+=W(f) : sc[p].pos+=W(f); }); if(f.pos) sc[f.pos].pos+=W(f); }
+  const t = sc.Them, net = t.pos - t.neg, them = A.findings.filter(f=>f.p==="Them");
+  const words = { reply:"slower", len:"shorter", tone:"colder", q:"less curious", init:"less likely to text first" };
+  if(sc.You.neg>=4 && t.neg>=4 && sc.You.pos<2 && t.pos<2) return { kind:"cold", conf:Math.min(95, 60+3*(sc.You.neg+t.neg)), line:"You both went short, slow and cold around the same time. Something happened, and it's affecting both of you." };
+  if(net <= -3){ const b = them.filter(f=>f.dir<0).map(f=>words[f.key]).filter(Boolean); return { kind:"fading", conf:Math.min(95, 55+5*t.neg), line:`They're pulling back. They've gotten ${listify(b.slice(0,3)) || "quieter"} than when this started. That's a real shift, not your imagination.` }; }
+  if(net >= 2) return { kind:"warming", conf:Math.min(95, 55+6*t.pos), line:"They're into this. They reply faster, write more and sound warmer than at the start." };
+  if(!them.length){ const short = (A.all.Them?.words||0) < 3.5; return { kind:"steady", conf:80, line: short ? "Nothing changed. They've always texted short. That's their style, not a signal." : "Nothing changed. They text exactly the way they always have." }; }
+  return { kind:"mixed", conf:50, line:"Some signals went up, some went down. The texts alone can't settle this one, so ask." };
+}
+const listify = a => a.length<=1 ? (a[0]||"") : a.slice(0,-1).join(", ") + " and " + a[a.length-1];
+
+/* ---------- notes ---------- */
+function noteFor(m){
+  const s = A.all[m.s]; if(!s) return null;
+  const q = Pn().quips, pk = arr => arr[m.i % arr.length], d = m.reply!=null ? m.reply/MIN : null, c = [];
+  if(d!=null && d>=60 && s.reply && d >= 4*Math.max(s.reply,5)) c.push([5+d/60, pk(q.slow(fmtDur(d)))]);
+  if(m.hedge) c.push([4, pk(q.hedge)]);
+  if(m.dot) c.push([4, pk(q.dot)]);
+  if(s.words>=5 && m.words>0 && m.words<=2 && !m.emo) c.push([3, pk(q.short)]);
+  if(m.emo + m.ex >= 3 || m.warm >= 2.8) c.push([2.5, pk(q.warm)]);
+  if(m.q && s.words && m.words >= 1.6*s.words && m.words>=6) c.push([2.2, pk(q.effort)]);
+  if(d!=null && d<=2 && s.reply>=15) c.push([2, pk(q.fast)]);
+  if(!c.length) return null; c.sort((x,y)=>y[0]-x[0]); return {score:c[0][0], text:c[0][1]};
+}
+
+/* ---------- state ---------- */
+let raw = null, A = null, swapped = false, current = null, turns = [], whoView = "Them", context = "", estimated = false;
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
+const colorOf = p => p==="You" ? "var(--you)" : "var(--them)";
+const fmtDate = t => new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const fmtTime = t => new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+/* raw = {msgs:[{t,s,x}], me:<real name or "You">}; names become You/Them */
+function anonymize(r){
+  const data = pickPeople(r.msgs);
+  let me = r.me && data.people.includes(r.me) ? r.me : data.people[0];
+  if(swapped && data.people.length===2) me = data.people.find(p=>p!==me);
+  const map = {}; data.people.forEach(p=>map[p] = p===me ? "You" : "Them");
+  const scrub = x => data.people.reduce((s,p)=> p==="You"||p==="Them" ? s : s.replace(new RegExp("\\b"+esc(p)+"\\b","gi"), map[p]==="You"?"[you]":"[them]"), x);
+  return { msgs: data.msgs.map(m=>({...m, s:map[m.s], x:scrub(m.x||"")})), people: data.people.map(p=>map[p]), others: data.others };
+}
+function load(r, opts={}){
+  raw = r; turns = []; $("log").innerHTML = "";
+  if(!opts.keepSwap) swapped = false;
+  rebuild(opts);
+  if(opts.greet) addTurn("bot", opts.greet);
+}
+function rebuild(opts={}){
+  const d = anonymize(raw);
+  A = d.msgs.length ? analyze(d) : { msgs:[], people:["You","Them"], all:{}, findings:[], enough:false };
+  if(!A.people.includes("Them")) A.enough = false;
+  if(opts.scan) scan(); else render();
+  if(BACKEND) syncConversation();
+}
+
+/* ---------- render ---------- */
+function setMood(mood){
+  document.querySelectorAll(".face").forEach(f=>{ f.classList.remove("happy","worried","scan","neutral"); f.classList.add(mood); });
+  const M = { neutral:"M60 116 Q70 122 80 116", happy:"M56 112 Q70 128 84 112", worried:"M58 120 Q70 112 82 120", scan:"M64 117 Q70 119 76 117" };
+  document.querySelectorAll(".face .mouth").forEach(m=>m.setAttribute("d", M[mood]||M.neutral));
+}
+const moodOf = k => ({warming:"happy", steady:"happy"})[k] || "neutral";
+function lookAt(dx, dy){ document.querySelectorAll(".face .pupil").forEach(p=>p.style.transform = `translate(${dx}px,${dy}px)`); }
+function drawPersona(){
+  const p = Pn();
+  document.documentElement.dataset.persona = persona; stars();
+  $("bigFace").innerHTML = p.svg("big"); $("dockFace").innerHTML = p.svg("dock"); $("dockName").textContent = p.name;
+  $("ansLabel").textContent = p.ansLabel; $("moveLabel").textContent = p.moveLabel; $("askTitle").textContent = `Ask ${p.name}`;
+  $("statusTxt").textContent = `${p.name} online`;
+  const box = $("dockList"); box.innerHTML = "";
+  Object.entries(PERSONAS).forEach(([k,v])=>{ const b = el("button","dock-opt"); b.type="button"; b.setAttribute("aria-pressed", String(k===persona));
+    b.innerHTML = v.svg("opt"); const t = el("span"); t.append(el("b",null,v.name), el("small",null,v.kind)); b.append(t);
+    b.onclick = () => { persona = k; drawPersona(); toggleDock(false); if(A) render(); $("dockBtn").focus(); }; box.append(b); });
+}
+function toggleDock(open){ $("dockList").hidden = !open; $("dockBtn").setAttribute("aria-expanded", String(open)); }
+
+function render(opts={}){
+  const v = verdict(), p = Pn(), next = NEXT[v.kind];
+  const ab = $("answer"); ab.className = "panel answer " + v.kind; void ab.offsetWidth; if(!reduce && !opts.quiet) ab.classList.add("pop");
+  $("vTitle").textContent = p.titles[v.kind]; $("vLine").textContent = (A.enough && p.lines && p.lines[v.kind]) || v.line;
+  $("meter").hidden = !A.enough; $("meterFill").style.width = v.conf+"%"; $("meterVal").textContent = v.conf+"%";
+  renderTiles(); renderCharts(); renderBright();
+  $("move").hidden = !A.enough;
+  const ol = $("steps"); ol.innerHTML = ""; next.steps.forEach(s=>ol.append(el("li",null,s))); $("sendMsg").textContent = next.msg;
+  if(!opts.quiet){ setMood(moodOf(v.kind)); $("speech").textContent = A.msgs.length ? p.speech[v.kind] : p.hello; }
+  $("tTitle").textContent = estimated ? "The chat · times estimated" : "The chat";
+  $("swapBtn").hidden = current==="live" || !A.msgs.length;
+  renderPace(); renderTranscript(); renderChips(); renderMore(); renderSource(); if(typeof refreshDonate==="function") refreshDonate();
+}
+
+function renderTiles(){
+  const box = $("tiles"); box.innerHTML = "";
+  $("numbersEmpty").hidden = A.enough; $("tiles").hidden = !A.enough; document.querySelectorAll("#numbers .charts, #numbers .sechead + .sechead, #seg").forEach(x=>x.hidden = !A.enough);
+  $("splitNote2").textContent = A.enough ? `first half vs second half` : "";
+  if(!A.enough) return;
+  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.w===whoView)));
+  const w = whoView, e = A.E[w], r = A.R[w], col = colorOf(w);
+  const rows = [
+    ["Reply time", e.reply, r.reply, fmtDur, false],
+    ["Message length", e.words, r.words, v=>v.toFixed(1)+" words", true],
+    ["Warmth", e.warm, r.warm, v=>v.toFixed(1), true, 2],
+    ["Asks questions", e.q, r.q, pct, true],
+    ["Texts first", e.initShare, r.initShare, pct, true],
+    ["Messages a day", e.perDay, r.perDay, v=>v.toFixed(1), true]];
+  for(const [lab, a, b, fmt, higher, shift=0] of rows){
+    if(a==null || b==null) continue;
+    const ch = (b - a) / (Math.abs(a) + (shift?1:0.0001)), better = higher ? ch > 0.15 : ch < -0.3, worse = higher ? ch < -0.15 : ch > 0.6;
+    const t = el("div","tile"); t.append(el("span","label",lab), el("span","big",fmt(b)), el("span","was",`was ${fmt(a)}`));
+    const arrow = b > a ? "↑" : b < a ? "↓" : "→";
+    t.append(el("span","chg "+(worse?"bad":better?"good":"same"), `${arrow} ${worse?"dipped":better?"improved!":"steady"}`));
+    const max = Math.max(a+shift, b+shift, 0.0001), mini = el("div","mini"), i1 = el("i"), i2 = el("i");
+    i1.style.cssText = `width:${Math.max(3,(a+shift)/max*100)}%;background:var(--rim)`; i2.style.cssText = `width:${Math.max(3,(b+shift)/max*100)}%;background:${col}`;
+    mini.append(i1, i2); t.append(mini); box.append(t);
+  }
+}
+function renderBright(){
+  const box = $("bright"); box.hidden = !A.enough; if(!A.enough) return;
+  const lab = { vela:"Bright spot detected", bestie:"Silver lining", jamal:"The win", maria:"Something lovely", patrick:"Positive" }[persona] || "Bright spot";
+  const pos = A.findings.find(f=>f.dir>0 && f.p==="Them") || A.findings.find(f=>f.dir>0);
+  let txt;
+  const cheer = { vela:"Excellent signal!", bestie:"Love that for you!", jamal:"That's a win.", maria:"That's lovely to see.", patrick:"Good." }[persona] || "Nice!";
+  if(pos) txt = `${pos.text} (${pos.then} → ${pos.now}). ${cheer}`;
+  else { const y = A.all.You, t = A.all.Them;
+    if(y && y.q >= 0.2) txt = `You ask questions in ${pct(y.q)} of your texts. That's real curiosity, and people notice it!`;
+    else if(y && y.initShare >= 0.5) txt = `You start ${pct(y.initShare)} of conversations. You clearly care about this connection.`;
+    else if(t && t.reply != null && t.reply <= 15) txt = `They usually reply within ${fmtDur(t.reply)}. You're on their radar!`;
+    else txt = `You two have traded ${A.msgs.length} messages. There's plenty here worth keeping!`; }
+  $("brightLab").textContent = lab; $("brightTxt").textContent = txt;
+}
+function renderCharts(){
+  if(!A.enough) return;
+  const lg=$("legend"); lg.innerHTML="";
+  ["You","Them"].forEach(p=>{const s=el("span"), sw=el("span","swatch"); sw.style.background=colorOf(p); s.append(sw,document.createTextNode(p)); lg.append(s);});
+  const labels = A.weeks.map(w=>fmtDate(w.start)), ps = ["You","Them"].filter(p=>A.weekly[p]);
+  lineChart($("c1"), labels, ps.map(p=>({c:colorOf(p), v:A.weekly[p].n})), v=>Math.round(v));
+  lineChart($("c2"), labels, ps.map(p=>({c:colorOf(p), v:A.weekly[p].reply.map(x=>x==null?null:x/60)})), v=>v<1?`${Math.round(v*60)}m`:`${v.toFixed(v<10?1:0)}h`);
+  lineChart($("c3"), labels, ps.map(p=>({c:colorOf(p), v:A.weekly[p].warm})), v=>(Math.abs(v)<0.05?0:v).toFixed(1), true);
+}
+
+function renderTranscript(){
+  const tr=$("transcript"); tr.innerHTML="";
+  if(!A.msgs.length){ tr.append(el("div","empty","No messages yet. Write the first one and your co-pilot starts reading.")); return; }
+  const shown = A.msgs.slice(-90);
+  const notes = new Map(shown.map(m=>[m, noteFor(m)]).filter(([,n])=>n).sort((x,y)=>y[1].score-x[1].score).slice(0, current==="live"?99:9).map(([m,n])=>[m,n.text]));
+  let lastDay="";
+  shown.forEach(m=>{
+    const day = new Date(m.t).toDateString();
+    if(day!==lastDay){ tr.append(el("div","daynote", new Date(m.t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))); lastDay=day; }
+    for(const pp of ["You","Them"]){ const P2 = PACE[pp]; if(P2 && P2.kind!=="steady" && P2.atMsg===m) tr.append(el("div","pacemark", `${S(pp)} ${P2.kind==="slowed"?"slowed down":"sped up"} from here`)); }
+    if(m.reply!=null && m.reply>=20*MIN) tr.append(el("div","gapnote"+(m.reply>=HOUR?" slow":""), `${S(m.s)} replied ${fmtDur(m.reply/MIN)} later`));
+    const wrap = el("div","msgwrap "+(m.s==="You"?"you":"them"));
+    const b = el("button", m.x ? "msg" : "msg metaonly", m.x || metaLabel(m)); b.type="button"; b.title="Tap to decode";
+    b.onclick = () => decode(m, wrap); b.onmouseenter = () => lookAt(m.s==="You"?3:-3, 2);
+    wrap.append(b, el("span","stamp", fmtTime(m.t)));
+    if(notes.has(m)){ const n = el("div","note"); n.innerHTML = Pn().svg("note"); n.append(el("span",null,notes.get(m))); wrap.append(n); }
+    tr.append(wrap);
+  });
+  tr.scrollTop = tr.scrollHeight;
+}
+
+function renderChips(){
+  const cb=$("chips"); cb.innerHTML=""; if(!A.msgs.length) return;
+  ["Has something changed?","Are they mad at me?","What did they mean by their last message?","Who's putting in more effort?","Am I overthinking this?"]
+    .forEach(c=>{const b=el("button","chip",c); b.type="button"; b.onclick=()=>ask(c); cb.append(b);});
+}
+
+function renderMore(){
+  const fr = $("frows"); fr.innerHTML = "";
+  $("splitNote").textContent = A.enough ? `${fmtDate(A.t0)}–${fmtDate(A.mid)} vs ${fmtDate(A.mid)}–${fmtDate(A.t1)}` : "";
+  if(!A.enough){ fr.append(el("p","hint","Not enough messages yet.")); }
+  else if(!A.findings.length){ fr.append(el("p","hint","No big shifts between the first and second half.")); }
+  A.findings.forEach(f=>{ const r = el("div","frow"), who = el("span","whotag", f.p ? (f.key==="init"?S(f.pos):f.p) : "Both");
+    who.style.color = f.p ? colorOf(f.key==="init"?f.pos:f.p) : "var(--plasma)";
+    r.append(who, el("div",null,f.text), el("span","sev "+(f.key==="init"?"flat":f.dir>0?"up":"down"), `${f.then} → ${f.now}`)); fr.append(r); });
+
+  const box = $("people"); box.innerHTML="";
+  if(!A.enough) return;
+  for(const p of ["You","Them"]){
+    const all = A.all[p], E = A.E[p], R = A.R[p]; if(!all) continue;
+    const card = el("section","panel person"), who = el("div","whohead"), sw=el("span","swatch");
+    sw.style.background=colorOf(p); who.append(sw, el("h2",null,p));
+    const st = el("div","stats");
+    [["Messages","sent", all.n],["Reply time","median", fmtDur(all.reply), E.reply, R.reply, "time"],["Texts first","of convos", pct(all.initShare), E.initShare, R.initShare, "share"],
+     ["Length","avg words", all.words?.toFixed(1), E.words, R.words, "num"],["Questions","of texts", pct(all.q), E.q, R.q, "share"],["Warmth","tone score", all.warm?.toFixed(2), E.warm, R.warm, "warm"]]
+    .forEach(([k,sub,v,e,r,kind])=>{
+      const s=el("div","stat"); s.append(el("span","label",k), el("span","v",String(v??"—")));
+      if(kind && e!=null && r!=null){ let txt, cls="flat";
+        if(kind==="time"){ const x=r/Math.max(e,0.5); txt=`${fmtDur(e)} → ${fmtDur(r)}`; cls=x>1.6?"down":x<0.6?"up":"flat"; }
+        else if(kind==="share"){ const d=r-e; txt=`${d>=0?"+":"−"}${Math.abs(Math.round(d*100))} pts`; cls=d<=-0.12?"down":d>=0.12?"up":"flat"; }
+        else if(kind==="num"){ const d=r/Math.max(e,0.1); txt=`${e.toFixed(1)} → ${r.toFixed(1)}`; cls=d<0.75?"down":d>1.3?"up":"flat"; }
+        else { const d=r-e; txt=`${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}`; cls=d<=-0.45?"down":d>=0.45?"up":"flat"; }
+        s.append(el("span","d "+cls,txt)); } else s.append(el("span","d flat","whole chat"));
+      s.append(el("span","k",sub)); st.append(s); });
+    card.append(who, st); box.append(card);
+  }
+}
+
+function lineChart(host, labels, series, fmt, allowNeg){
+  const W=320,H=180,L=34,Rr=8,T=10,B=24, n=labels.length;
+  const vals = series.flatMap(s=>s.v).filter(v=>v!=null); if(!vals.length){ host.innerHTML=""; return; }
+  let lo = allowNeg ? Math.min(0,...vals) : 0, hi = Math.max(...vals, lo+1); hi = hi + (hi-lo)*0.08;
+  const x = i => n<=1 ? L+(W-L-Rr)/2 : L + i*(W-L-Rr)/(n-1), y = v => T + (H-T-B)*(1-(v-lo)/(hi-lo));
+  const ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg"); svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("role","img");
+  const mk=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); svg.append(e); return e;};
+  for(let k=0;k<=3;k++){ const v=lo+(hi-lo)*k/3, yy=y(v); mk("line",{x1:L,x2:W-Rr,y1:yy,y2:yy,stroke:"var(--rim)","stroke-width":1});
+    mk("text",{x:L-6,y:yy+3.5,"text-anchor":"end","font-size":10,fill:"var(--faint)","font-family":"var(--f-mono)"}).textContent=fmt(v); }
+  const step = Math.ceil(n/4);
+  labels.forEach((l,i)=>{ if(i%step && i!==n-1) return; mk("text",{x:x(i),y:H-6,"text-anchor":n===1?"middle":i===0?"start":i===n-1?"end":"middle","font-size":10,fill:"var(--faint)"}).textContent=l; });
+  for(const s of series){ let d="", pen=false;
+    s.v.forEach((v,i)=>{ if(v==null){pen=false;return;} d+=(pen?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1); pen=true; });
+    mk("path",{d,fill:"none",stroke:s.c,"stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"});
+    s.v.forEach((v,i)=>{ if(v==null)return; mk("circle",{cx:x(i),cy:y(v),r:i===n-1?4:2.4,fill:s.c}); }); }
+  host.innerHTML=""; host.append(svg);
+}
+
+function scan(){
+  const st = $("status"), txt = $("statusTxt"), n = A.msgs.length;
+  if(reduce || !n){ render(); return; }
+  setMood("scan"); $("speech").textContent = Pn().scan;
+  st.classList.add("busy"); $("tpanel").classList.remove("scanning"); void $("tpanel").offsetWidth; $("tpanel").classList.add("scanning");
+  render({quiet:true}); $("vTitle").textContent = "Reading…"; $("vLine").textContent = "";
+  const t0 = performance.now(), dur = 1600;
+  (function tick(now){ const k = Math.min(1,(now-t0)/dur); txt.textContent = `reading ${Math.round(k*n)}/${n}`; lookAt(Math.sin(k*12)*4, 1);
+    if(k<1) requestAnimationFrame(tick); else { st.classList.remove("busy"); txt.textContent = `${Pn().name} · ${n} messages read`; lookAt(0,0); render(); } })(t0);
+}
+
+/* ---------- asking ---------- */
+let sample = null, ctl = null, canImages = false, BACKEND = null;
+window.claude?.use?.("sample").then(async s=>{ sample=s; if(s){ try{ canImages = !!(await s.limits()).images; }catch(e){} } setMode(); }).catch(()=>{});
+function setMode(){
+  if(BACKEND){ canImages = !!BACKEND.llm?.vision; }
+  $("modeNote").textContent = BACKEND ? `powered by ${BACKEND.llm?.label || "your server"}` : sample ? "powered by Claude" : "offline mode: answers from the data";
+  $("shotHint").textContent = canImages ? "Upload 1–4 screenshots of a chat. Your co-pilot reads them." : "Screenshot reading needs this page opened in Claude. You can paste an exported chat below instead.";
+  $("shotIn").disabled = !canImages;
+  if(BACKEND && !canImages) $("shotHint").textContent = "Screenshot reading needs a vision model on the server (see the README).";
+}
+setMode();
+
+function mdToNodes(text){
+  const frag = document.createDocumentFragment(); let ul=null;
+  const inline = (s, node) => { s.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).forEach(part=>{
+    if(/^\*\*[^*]+\*\*$/.test(part)) node.append(el("strong",null,part.slice(2,-2)));
+    else if(/^\*[^*]+\*$/.test(part)) node.append(el("em",null,part.slice(1,-1)));
+    else if(part) node.append(document.createTextNode(part)); }); return node; };
+  for(const r of text.split("\n")){ const line = r.trim(); if(!line){ ul=null; continue; }
+    if(/^#{1,4}\s/.test(line)){ ul=null; frag.append(inline(line.replace(/^#+\s/,""), el("h3"))); }
+    else if(/^[-*•]\s/.test(line)){ if(!ul){ul=el("ul");frag.append(ul);} ul.append(inline(line.replace(/^[-*•]\s/,""), el("li"))); }
+    else { ul=null; frag.append(inline(line, el("p"))); } }
+  return frag;
+}
+function addTurn(who, content){
+  const t = el("div","turn "+(who==="you"?"you":"bot")), av = el("div","av");
+  if(who==="you") av.textContent = "You"; else av.innerHTML = Pn().svg("av");
+  const b = el("div","bubble"); if(typeof content==="string") b.append(mdToNodes(content)); else if(content) b.append(content);
+  t.append(av,b); $("log").append(t); $("log").scrollTop = $("log").scrollHeight; return b;
+}
+const metaLabel = m => `${m.words} word${m.words===1?"":"s"}${m.emo?` · ${m.emo} emoji`:""}${m.q?" · asks a question":""}`;
+const fmtLine = m => `[${new Date(m.t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}${m.reply!=null && m.reply>=HOUR?` · after ${fmtDur(m.reply/MIN)}`:""}] ${m.s}: ${m.x || "(no text; metadata only: "+metaLabel(m)+")"}`;
+function dataBlock(){
+  const v = verdict(), metrics = {};
+  for(const p of ["You","Them"]) if(A.all[p]) metrics[p] = { first_half:{median_reply:fmtDur(A.E[p].reply), avg_words:+(A.E[p].words||0).toFixed(1), warmth:+(A.E[p].warm||0).toFixed(2), question_rate:pct(A.E[p].q), starts:pct(A.E[p].initShare)},
+    second_half:{median_reply:fmtDur(A.R[p].reply), avg_words:+(A.R[p].words||0).toFixed(1), warmth:+(A.R[p].warm||0).toFixed(2), question_rate:pct(A.R[p].q), starts:pct(A.R[p].initShare)} };
+  let recent = A.msgs.slice(-160).map(fmtLine).join("\n"); if(recent.length>30000) recent = recent.slice(-30000);
+  return `The human is "You" in the chat; the other person is "Them" (real names are hidden on purpose; never guess them).
+${context ? `CONTEXT FROM THE HUMAN: ${context}\n` : ""}VERDICT FROM THE DATA: ${Pn().titles[v.kind]} (confidence ${v.conf}%). ${v.line}
+METRICS: ${JSON.stringify(metrics)}
+PACE: ${["You","Them"].map(p=>paceText(p)).join(" ")}
+CHANGES: ${A.findings.map(f=>`${f.p||"Both"}: ${f.text} (${f.then} → ${f.now})`).join("; ") || "none"}
+EARLIEST MESSAGES:\n${A.msgs.slice(0,30).map(fmtLine).join("\n")}
+MOST RECENT MESSAGES:\n${recent}`;
+}
+const RULES = `Be decisive: lead with a clear, confident answer in one or two sentences, then back it up. Texting patterns are clues, not proof, so mention that once at most, briefly. Never diagnose anyone. Never mock anyone.`;
+
+function quickDecode(m){
+  const s = A.all[m.s] || {}, bits = [];
+  if(m.reply!=null && s.reply){ const x = (m.reply/MIN)/Math.max(s.reply,0.5);
+    if(x>=4) bits.push(`it took ${fmtDur(m.reply/MIN)}, way slower than the usual ${fmtDur(s.reply)}`); else if(x<=0.5) bits.push(`it came back fast (${fmtDur(m.reply/MIN)})`); }
+  if(s.words>=4 && m.words <= s.words*0.5) bits.push(`it's short (${m.words} words vs ${s.words.toFixed(1)} usually)`);
+  if(s.words && m.words >= s.words*1.6 && m.words>=6) bits.push(`it's longer than usual, which means effort`);
+  if(m.hedge) bits.push(`the hedging ("maybe", "we'll see") means they don't want to commit`);
+  if(m.dot) bits.push(`a one-word reply with a period reads as annoyed`);
+  if(m.emo || m.ex) bits.push(`the ${m.emo?"emoji":"exclamation point"} is genuine warmth`);
+  if(m.q) bits.push(`the question means they want to keep talking`);
+  if(!bits.length) return `Neutral. Nothing about its timing, length or tone is out of the ordinary.`;
+  const t = bits.join("; "); return t.charAt(0).toUpperCase() + t.slice(1) + ".";
+}
+function fallbackAnswer(q){
+  const v = verdict(), p = Pn(), last = A.msgs[A.msgs.length-1];
+  if(!A.enough) return `${v.line}\n\nLatest message: ${quickDecode(last)}`;
+  const list = (A.findings.filter(f=>f.p==="Them").length ? A.findings.filter(f=>f.p==="Them") : A.findings).slice(0,4);
+  let lead = `**${p.titles[v.kind]}.** ${v.line}`;
+  if(/mean|last message|said/i.test(q)) lead = `**"${last.x}"** ${quickDecode(last)}`;
+  else if(/mad|angry|upset/i.test(q)) lead = v.kind==="steady" ? `**No.** They text the same way they always have. Short is their style, not anger.` : (v.kind==="fading"||v.kind==="cold") ? `**Something's off.** ${v.line}` : `**No sign of it.** ${v.line}`;
+  else if(/overthink/i.test(q)) lead = (v.kind==="fading"||v.kind==="cold") ? `**No, you're not.** ${v.line}` : `**Yeah, a little.** ${v.line}`;
+  else if(/effort/i.test(q)){ const y = A.R.You, t = A.R.Them; lead = `**${y.initShare > t.initShare ? "You are." : "They are."}** Lately you start ${pct(y.initShare)} of conversations and they start ${pct(t.initShare)}.`; }
+  return `${lead}
+
+### What I saw
+${list.length ? list.map(f=>`- ${f.text}: ${f.then} → ${f.now}`).join("\n") : "- Same rhythm from start to finish."}
+
+### ${p.moveLabel}
+${NEXT[v.kind].steps.map(s=>"- "+s).join("\n")}
+
+*Offline answer from the data. Open this page in Claude for a fuller reading.*`;
+}
+async function ask(q){
+  q = (q||"").trim(); if(!q || !A || !A.msgs.length) return;
+  $("q").value = ""; addTurn("you", el("p",null,q));
+  if(BACKEND){ const b = addTurn("bot", el("p","thinking","Reading between the lines…")); setMood("scan"); $("askBtn").disabled=true;
+    try{ await syncConversation(true); const r = await api("/api/ask", {question:q, persona, context, history: turns.slice(-8)}); turns.push({role:"user",content:q},{role:"assistant",content:r.answer}); b.innerHTML=""; b.append(mdToNodes(r.answer)); }
+    catch(e){ b.innerHTML=""; b.append(mdToNodes(fallbackAnswer(q))); }
+    finally{ $("askBtn").disabled=false; setMood(moodOf(verdict().kind)); } return; }
+  if(!sample){ addTurn("bot", fallbackAnswer(q)); return; }
+  const b = addTurn("bot", el("p","thinking","Reading between the lines…")); setMood("scan");
+  turns.push({role:"user", content:q});
+  const input = [{role:"user", content:`${Pn().voice}\nYou are the co-pilot inside the app "Between The Lines", helping the human read a text conversation.\n${RULES}\n\n${dataBlock()}\n\nFor each question: start with a bold one-line answer, then 1–2 sentences of why. Then "### What I saw": 2–3 bullets, each with a specific number or a short quoted message with its date. Then "### ${Pn().moveLabel}": 1–2 concrete steps. Under 170 words. Use only **bold**, *italic*, "- " bullets and "### " headings.`}, ...turns.slice(-8)];
+  $("askBtn").disabled=true; $("stopBtn").hidden=false; ctl = new AbortController();
+  try{ const {text} = await sample(input, { cache:false, signal: ctl.signal, onText: ({text}) => { b.innerHTML=""; b.append(mdToNodes(text)); $("log").scrollTop=$("log").scrollHeight; } });
+    turns.push({role:"assistant", content:text}); }
+  catch(e){ turns.pop();
+    if(e && e.code==="cancelled"){ if(!e.text){ b.innerHTML=""; b.append(el("p","thinking","Stopped.")); } }
+    else if(e && ["not_granted","sampling_disabled","capability_disabled","not_declared","capability_removed"].includes(e.code)){ sample=null; canImages=false; setMode(); b.innerHTML=""; b.append(mdToNodes(fallbackAnswer(q))); }
+    else if(e && e.code==="rate_limited"){ b.innerHTML=""; b.append(el("p",null,"Too many questions at once. Wait a moment, then ask again.")); }
+    else if(e && e.code==="refused"){ b.innerHTML=""; b.append(el("p",null,"I can't answer that one. Try asking it another way.")); }
+    else b.append(el("p","thinking","Connection lost. Ask again to retry.")); }
+  finally{ $("askBtn").disabled=false; $("stopBtn").hidden=true; setMood(moodOf(verdict().kind)); }
+}
+async function decode(m, wrap){
+  const prev = wrap.querySelector(".decode"); if(prev){ prev.remove(); return; }
+  const card = el("div","decode"); card.append(el("span","label",`${Pn().name} reads between the lines`));
+  const body = el("div"); card.append(body); wrap.append(card); card.scrollIntoView({block:"nearest", behavior: reduce?"auto":"smooth"});
+  if(BACKEND){ body.append(el("p","thinking","Decoding…"));
+    try{ await syncConversation(true); const r = await api("/api/decode", {index: m.i, persona, context}); body.innerHTML=""; body.append(mdToNodes(r.answer)); }
+    catch(e){ body.innerHTML=""; body.append(el("p",null,quickDecode(m))); } return; }
+  if(!sample){ body.append(el("p",null,quickDecode(m))); return; }
+  body.append(el("p","thinking","Decoding…"));
+  const s = A.all[m.s] || {}, ctx = A.msgs.slice(Math.max(0,m.i-10), m.i).map(fmtLine).join("\n");
+  const prompt = `${Pn().voice}\n${RULES}\nThe human is "You"; the other person is "Them".${context?` Context from the human: ${context}`:""}
+Decode ONE message from ${m.s}. Their usual pattern: median reply ${fmtDur(s.reply)}, ${s.words?.toFixed(1)} words per text, questions in ${pct(s.q||0)} of texts.
+This message: ${m.words} words${m.reply!=null?`, sent ${fmtDur(m.reply/MIN)} after the previous one`:""}.
+Messages before it:\n${ctx || "(none)"}
+THE MESSAGE: [${new Date(m.t).toLocaleString()}] ${m.s}: ${m.x}
+Reply in at most 2 short sentences: what it really means, with the evidence. Be decisive. No headings.`;
+  try{ await sample(prompt, { modelTier:"quick", onText: ({text}) => { body.innerHTML=""; body.append(mdToNodes(text)); } }); }
+  catch(e){ body.innerHTML=""; body.append(el("p",null,quickDecode(m))); }
+}
+
+/* ---------- screenshots ---------- */
+$("shotIn").onchange = async e => {
+  const files = [...e.target.files].slice(0,4); e.target.value = ""; if(!files.length || !(sample || BACKEND)) return;
+  $("statusTxt").textContent = "reading screenshots…"; $("status").classList.add("busy"); setMood("scan"); $("speech").textContent = Pn().scan;
+  try{
+    const out = BACKEND ? await apiForm("/api/screenshots", files.map(f=>["files", f])) : await sample.json(`These ${files.length} images are screenshots of one text conversation, in order. Transcribe every message bubble in order. Bubbles on the RIGHT side are from the phone's owner; bubbles on the LEFT are from the other person. Use any visible dates and times (dates may appear as separators like "Today 9:41 PM" or "Tue, Nov 3"). Skip names, avatars and system text. Reply with only JSON: {"messages":[{"side":"right"|"left","text":"…","datetime":"YYYY-MM-DDTHH:MM" or null}]}. Today is ${new Date().toISOString().slice(0,10)}.`, { images: files });
+    const list = Array.isArray(out?.messages) ? out.messages : [];
+    if(!list.length) throw {code:"empty"};
+    let t = Date.now() - DAY; estimated = false;
+    const msgs = list.map(m=>{ const d = m.datetime ? Date.parse(m.datetime) : NaN;
+      if(!isNaN(d) && d > t - 400*DAY) t = d; else { t += 3*MIN; estimated = true; }
+      return {t, s: m.side==="right" ? "You" : "Them", x: String(m.text||"").slice(0,1000)}; }).filter(m=>m.x);
+    current = "shots"; renderSamples(); load({msgs, me:"You"}, {scan:true, greet:`Got ${msgs.length} messages from your screenshots.${estimated?" Some times weren't visible, so I estimated them.":""} What do you want to know?`});
+  }catch(err){
+    $("speech").textContent = err?.code==="not_granted" ? "I need your permission to read screenshots." : "I couldn't read those screenshots. Try clearer ones, or paste the chat.";
+    setMood("worried");
+  }finally{ $("status").classList.remove("busy"); $("statusTxt").textContent = `${Pn().name} online`; }
+};
+
+/* ---------- modes ---------- */
+function renderSamples(){
+  const box = $("samples"); box.innerHTML = "";
+  SAMPLES.forEach(s=>{ const b = el("button","sample"); b.type="button"; b.setAttribute("aria-pressed", String(current===s.id));
+    b.append(el("b",null,s.title), el("span",null,TAGS[s.id]));
+    b.onclick = () => { current = s.id; estimated = false; renderSamples(); load({msgs:gen(s), me:s.me}, {scan:true, greet:`**${s.title}** loaded. Ask me anything, or tap a message and I'll decode it.`}); };
+    box.append(b); });
+}
+let live = [], liveWho = "You", liveGap = 5;
+const GAPS = [["right away",0.5],["5 min",5],["1 hour",60],["6 hours",360],["next day",60*20]];
+function renderLive(){
+  $("whoYou").setAttribute("aria-pressed", String(liveWho==="You")); $("whoThem").setAttribute("aria-pressed", String(liveWho==="Them"));
+  const g = $("gaps"); g.querySelectorAll(".gap").forEach(x=>x.remove());
+  GAPS.forEach(([l,v])=>{ const b = el("button","gap",l); b.type="button"; b.setAttribute("aria-pressed", String(liveGap===v)); b.onclick=()=>{ liveGap=v; renderLive(); }; g.append(b); });
+}
+function enterLive(){ current = "live"; estimated = false; renderSamples(); load({msgs: live.slice(), me:"You"}); if(!live.length){ $("speech").textContent = Pn().speech.listening; } }
+$("liveForm").onsubmit = e => {
+  e.preventDefault(); const x = $("liveMsg").value.trim(); if(!x) return;
+  const t = live.length ? live[live.length-1].t + liveGap*MIN : Date.now() - 2*DAY;
+  live.push({t, s:liveWho, x}); $("liveMsg").value = ""; current = "live";
+  raw = {msgs: live.slice(), me:"You"}; rebuild();
+  const m = A.msgs[A.msgs.length-1], note = noteFor(m);
+  addTurn("bot", A.msgs.length<2 ? `Logged. Now reply as ${liveWho==="You"?"Them":"You"}.` : note ? `${note.text} ${quickDecode(m)}` : quickDecode(m));
+  liveWho = liveWho==="You" ? "Them" : "You"; renderLive(); $("liveMsg").focus();
+};
+$("whoYou").onclick = () => { liveWho="You"; renderLive(); };
+$("whoThem").onclick = () => { liveWho="Them"; renderLive(); };
+$("clearLive").onclick = () => { live = []; liveWho = "You"; renderLive(); enterLive(); };
+
+
+/* ---------- pace check ---------- */
+let PACE = {};
+function paceOf(p){
+  const rs = A.msgs.filter(m=>m.s===p && m.reply!=null).map(m=>({t:m.t, d:m.reply/MIN, m}));
+  const all = median(rs.map(r=>r.d));
+  if(rs.length < 8) return { n: rs.length, all, kind:"few" };
+  let best = null;
+  for(let k=4; k<=rs.length-4; k++){
+    const b = median(rs.slice(0,k).map(r=>r.d)), a = median(rs.slice(k).map(r=>r.d)), sc = Math.abs(Math.log((a+1)/(b+1)));
+    if(!best || sc > best.sc) best = {k, b, a, sc};
+  }
+  const ratio = (best.a+1)/(best.b+1);
+  return { n: rs.length, all, rs, before: best.b, after: best.a, at: rs[best.k].t, atMsg: rs[best.k].m,
+    kind: ratio>=2 ? "slowed" : ratio<=0.5 ? "faster" : "steady", recent: median(rs.slice(-5).map(r=>r.d)) };
+}
+function paceText(p){ const P = PACE[p]; if(!P || P.kind==="few") return `${S(p)}: not enough replies to judge pace.`;
+  if(P.kind==="steady") return `${S(p)} kept a steady pace, about ${fmtDur(P.all)} per reply.`;
+  return `${S(p)} ${P.kind==="slowed"?"slowed down":"sped up"} around ${fmtDate(P.at)}: replies went from about ${fmtDur(P.before)} to ${fmtDur(P.after)}.`; }
+let paceRO = null;
+function renderPace(){
+  PACE = {}; if(A.msgs.length) ["You","Them"].forEach(p=>PACE[p] = paceOf(p));
+  const cards = $("paceCards"); cards.innerHTML = "";
+  const any = ["You","Them"].some(p=>PACE[p] && PACE[p].kind!=="few");
+  $("pacePanel").hidden = !A.msgs.length;
+  const lead = { vela:"Pace sensors say", bestie:"Okay, timing check", jamal:"Here's the pace", maria:"Looking at the timing", patrick:"Pace" }[persona] || "Pace";
+  for(const p of ["Them","You"]){
+    const P = PACE[p], c = el("div","pacecard"), h = el("div","who2"), sw = el("span","swatch"); sw.style.background = colorOf(p); h.append(sw, document.createTextNode(p));
+    c.append(h);
+    if(!P || P.kind==="few"){ c.append(el("p",null,`${lead}: not enough replies yet (${P?P.n:0}/8).`)); cards.append(c); continue; }
+    c.append(el("span","big", P.kind==="steady" ? `~${fmtDur(P.all)}` : `${fmtDur(P.before)} → ${fmtDur(P.after)}`));
+    const chg = el("span","chg "+(P.kind==="slowed"?"bad":P.kind==="faster"?"good":"same"), P.kind==="slowed"?"↓ slowed down":P.kind==="faster"?"↑ sped up":"→ steady pace"); chg.style.alignSelf="flex-start"; c.append(chg);
+    c.append(el("p",null,`${lead}: ${paceText(p)} Lately: about ${fmtDur(P.recent)}.`));
+    cards.append(c);
+  }
+  const fig = $("paceFig");
+  const draw = () => {
+    if(!any){ fig.innerHTML = ""; const e = el("p","empty","The pace chart appears after 8 or more replies."); fig.append(e); return; }
+    const W = fig.clientWidth || 600, H = fig.clientHeight || 260, L = 46, Rr = 12, T = 14, B = 28, small = W < 520;
+    const pts = ["You","Them"].flatMap(p=>(PACE[p].rs||[]).map(r=>({p, t:r.t, d:Math.max(0.5,r.d)})));
+    const t0 = A.msgs[0].t, t1 = A.msgs[A.msgs.length-1].t || t0+1, maxD = Math.max(60, ...pts.map(x=>x.d));
+    const x = t => L + (t-t0)/Math.max(1,t1-t0)*(W-L-Rr), ly = v => Math.log10(v), y = d => T + (H-T-B)*(1 - (ly(d)-ly(0.5))/(ly(maxD)-ly(0.5)));
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Reply times over time for you and them">`;
+    [[1,"1m"],[10,"10m"],[60,"1h"],[360,"6h"],[1440,"1d"]].filter(([v])=>v<=maxD).forEach(([v,l])=>{ svg += `<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rim)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--f-mono)">${l}</text>`; });
+    for(const p of ["You","Them"]){ const P = PACE[p]; if(!P.rs) continue; const col = p==="You" ? "#6FD6FF" : "#FFA27F";
+      P.rs.forEach(r=>{ svg += `<circle cx="${x(r.t).toFixed(1)}" cy="${y(Math.max(0.5,r.d)).toFixed(1)}" r="${small?2.2:3}" fill="${col}" opacity=".55"/>`; });
+      let d = ""; P.rs.forEach((r,i)=>{ const w = P.rs.slice(Math.max(0,i-3), i+4).map(z=>z.d); d += (i?"L":"M") + x(r.t).toFixed(1) + "," + y(Math.max(0.5, median(w))).toFixed(1); });
+      svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      if(P.kind!=="steady"){ const xx = x(P.at).toFixed(1); svg += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H-B}" stroke="${col}" stroke-dasharray="4 4"/>`;
+        if(!small || p==="Them") svg += `<text x="${Math.min(+xx+6, W-150)}" y="${p==="Them"?T+12:T+28}" font-size="11.5" fill="${col}">${p==="Them"?"They":"You"} ${P.kind==="slowed"?"slowed down":"sped up"}</text>`; } }
+    svg += `<text x="${L}" y="${H-8}" font-size="11" fill="var(--faint)">${fmtDate(t0)}</text><text x="${W-Rr}" y="${H-8}" text-anchor="end" font-size="11" fill="var(--faint)">${fmtDate(t1)}</text></svg>`;
+    fig.innerHTML = svg;
+  };
+  draw(); if(!paceRO){ paceRO = new ResizeObserver(()=>{ if(A && A.msgs.length) renderPaceFigOnly(); }); paceRO.observe(fig); }
+  renderPaceFigOnly = draw;
+}
+let renderPaceFigOnly = () => {};
+
+/* ---------- which conversation is showing ---------- */
+function renderSource(){
+  const sm = SAMPLES.find(s=>s.id===current);
+  $("srcLabel").textContent = sm ? `Sample: ${sm.title}` : ({upload:"Your upload", shots:"Your screenshots", live:"Live chat", room:"Live room", meta:"Your metadata"})[current] || "";
+}
+
+/* ---------- backend (when served by the Between The Lines server) ---------- */
+let SESSION = null, syncT = 0, lastSync = "";
+async function api(path, body, method="POST"){
+  const r = await fetch(path, { method, headers: { "Content-Type":"application/json", ...(SESSION ? {Authorization:"Bearer "+SESSION.token} : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if(!r.ok) throw new Error(await r.text()); return r.json();
+}
+async function apiForm(path, parts){
+  const fd = new FormData(); parts.forEach(([k,v])=>fd.append(k,v));
+  const r = await fetch(path, { method:"POST", headers: SESSION ? {Authorization:"Bearer "+SESSION.token} : {}, body: fd });
+  if(!r.ok) throw new Error(await r.text()); return r.json();
+}
+function syncConversation(now){
+  if(!BACKEND || !SESSION || !A) return Promise.resolve();
+  const payload = A.msgs.map(m=>({t:m.t, s:m.s, x:m.x||"", words:m.words, emoji:m.emo, question:!!m.q, meta: !!m.meta}));
+  const key = payload.length + ":" + (payload[payload.length-1]?.t||0) + ":" + current;
+  const go = () => key===lastSync ? Promise.resolve() : api("/api/conversation", {messages: payload, source: current}, "PUT").then(()=>{ lastSync = key; }).catch(()=>{});
+  clearTimeout(syncT); if(now) return go(); syncT = setTimeout(go, 600); return Promise.resolve();
+}
+async function startBackend(){
+  if(window.claude || !/^https?:/.test(location.protocol)) return;
+  try{ const h = await fetch("/api/health").then(r=>r.ok ? r.json() : null); if(!h || !h.ok) return;
+    BACKEND = h; SESSION = await api("/api/session", {});
+    addEventListener("pagehide", ()=>{ try{ navigator.sendBeacon("/api/session/end", new Blob([JSON.stringify({token: SESSION.token})], {type:"application/json"})); }catch(e){} });
+    $("safeNote").innerHTML = ""; const b = el("b",null,"Private by design."); $("safeNote").append(b, document.createTextNode(` Chats are deleted automatically after each session (or after ${SESSION.ttl_minutes} idle minutes).`));
+    setMode(); syncConversation(true);
+  }catch(e){ BACKEND = null; }
+}
+
+/* ---------- live room: two groupmates chat, the audience watches ---------- */
+let room = { side:null, joined:false, sub:null, ws:null, msgs:[], live:false };
+const ROOM_STALE = 3*HOUR;
+function roomStatus(t){ $("roomStatus").textContent = t; }
+function applyRoom(msgs){
+  room.msgs = msgs;
+  const fresh = msgs.length && Date.now() - msgs[msgs.length-1].t < ROOM_STALE;
+  room.live = !!fresh;
+  $("status").classList.toggle("live", room.live && current==="room");
+  if(current!=="room") return;
+  if(!fresh){ roomStatus(msgs.length ? "The last session ended. Tap Start fresh to begin a new one." : "The room is empty. Join as Person A or B and say hi!"); }
+  else roomStatus(`${room.joined ? `You're Person ${room.side}. ` : "Watching live. "}${msgs.length} message${msgs.length===1?"":"s"} so far.`);
+  const me = room.side ? "Person "+room.side : "Person A";
+  raw = { msgs: (fresh ? msgs : []).map(m=>({t:m.t, s:"Person "+m.side, x:m.x})), me };
+  rebuild();
+}
+function enterRoom(){
+  current = "room"; estimated = false; turns = []; $("log").innerHTML = ""; renderSamples();
+  addTurn("bot", "Live room open! Two groupmates join as Person A and Person B; everyone else watches the numbers update in real time.");
+  if(BACKEND) return connectWS();
+  if(!db){ applyRoom([]); roomStatus("The live room works when this page is opened in Claude while signed in, or when you run the project's server."); return; }
+  if(!room.sub){
+    roomStatus("Connecting to the live room…");
+    room.sub = db.collection("live/room/msgs").orderBy("t").limit(400).onSnapshot(snap=>{
+      applyRoom(snap.docs.map(d=>({id:d.id, ...d.data()})).filter(m=>m && m.t && m.x).map(m=>({t:+m.t, side: m.side==="B"?"B":"A", x:String(m.x).slice(0,500), id:m.id})));
+    }, ()=>roomStatus("Lost the live room connection. Reopen the page to reconnect."));
+  } else applyRoom(room.msgs);
+}
+function connectWS(){
+  if(room.ws && room.ws.readyState<2){ applyRoom(room.msgs); return; }
+  const ws = new WebSocket((location.protocol==="https:"?"wss://":"ws://") + location.host + "/ws/room");
+  room.ws = ws; roomStatus("Connecting to the live room…");
+  ws.onopen = () => ws.send(JSON.stringify({type:"hello"}));
+  ws.onmessage = e => { try{ const d = JSON.parse(e.data); if(d.type==="state") applyRoom((d.msgs||[]).map(m=>({t:+m.t, side:m.side==="B"?"B":"A", x:String(m.x||"")}))); }catch(err){} };
+  ws.onclose = () => roomStatus("Disconnected from the live room. Switch tabs and back to reconnect.");
+}
+function joinRoom(side){
+  room.side = side; room.joined = !!side;
+  if(side && !room.live && room.msgs.length) clearRoom("Cleared the old session. Say hi!");   // stale chats get deleted
+  $("roomForm").hidden = !side; $("joinA").setAttribute("aria-pressed", String(side==="A")); $("joinB").setAttribute("aria-pressed", String(side==="B"));
+  if(side) $("roomMsg").focus();
+  applyRoom(room.msgs);
+}
+$("joinA").onclick = () => joinRoom("A");
+$("joinB").onclick = () => joinRoom("B");
+$("watchBtn").onclick = () => joinRoom(null);
+$("roomForm").onsubmit = async e => {
+  e.preventDefault(); const x = $("roomMsg").value.trim(); if(!x || !room.side) return; $("roomMsg").value = "";
+  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"msg", side: room.side, x}));
+  if(!db) return;
+  try{ await db.collection("live/room/msgs").add({t: Date.now(), side: room.side, x: x.slice(0,500)}); }
+  catch(err){ roomStatus("Couldn't send. Groupmates need Contributor access (or higher) to this page."); }
+};
+async function clearRoom(msg){
+  if(BACKEND && room.ws){ room.ws.send(JSON.stringify({type:"reset"})); roomStatus(msg); return; }
+  if(!db) return;
+  try{ for(const m of room.msgs){ if(m.id) await db.doc("live/room/msgs/"+m.id).delete(); } roomStatus(msg); }
+  catch(e){ roomStatus("Only groupmates with edit access can clear the room."); }
+}
+$("roomNew").onclick = () => clearRoom("Fresh session started. Join as Person A or B!");
+$("roomEnd").onclick = () => clearRoom("Session ended. The chat was deleted.");
+
+/* ---------- metadata import ---------- */
+function splitCSV(line){ const out=[]; let cur="", q=false; for(let i=0;i<line.length;i++){ const c=line[i];
+  if(q){ if(c==='"'){ if(line[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+  else if(c==='"') q=true; else if(c===','||c===';'||c==='\t'){ out.push(cur); cur=""; } else cur+=c; } out.push(cur); return out.map(x=>x.trim()); }
+function parseTime(v){ if(v==null||v==="") return NaN; if(typeof v==="number" || /^\d{9,13}$/.test(String(v))){ const n=+v; return n<1e12 ? n*1000 : n; }
+  const t = String(v).trim().replace(/^(\d{4}-\d{2}-\d{2})[ ,]+/,"$1T"); const d = Date.parse(t); return isNaN(d) ? Date.parse(v) : d; }
+const ME = /^(me|you|self|i|mine|myself|owner|right|sent|outgoing)$/i;
+const bool = v => v==null||v==="" ? undefined : /^(1|y|yes|true)$/i.test(String(v).trim());
+const num = v => v==null||v==="" ? undefined : (isFinite(+v) ? +v : undefined);
+function parseMeta(raw){
+  raw = raw.trim(); let rows = [];
+  if(raw.startsWith("[") || raw.startsWith("{")){
+    let j = JSON.parse(raw); if(!Array.isArray(j)) j = j.messages || j.data || [];
+    rows = j.map(o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k.toLowerCase(),v])));
+  } else {
+    const lines = raw.split(/\r?\n/).filter(l=>l.trim()); if(lines.length<2) return [];
+    const head = splitCSV(lines[0]).map(h=>h.toLowerCase());
+    rows = lines.slice(1).map(l=>{ const c = splitCSV(l), o = {}; head.forEach((h,i)=>o[h]=c[i]); return o; });
+  }
+  const pick = (o,...ks) => { for(const k of ks) if(o[k]!==undefined && o[k]!=="") return o[k]; };
+  const out = rows.map(o=>{
+    const t = parseTime(pick(o,"timestamp","time","datetime","date","sent_at")), who = String(pick(o,"sender","from","author","side","who")||"").trim();
+    if(isNaN(t) || !who) return null;
+    let sent = pick(o,"sentiment","tone"); sent = num(sent); if(sent!=null) sent = Math.max(-1,Math.min(1,sent));
+    return { t, s: ME.test(who) ? "You" : (/^(them|other|left|received|incoming)$/i.test(who) ? "Them" : who),
+      x: String(pick(o,"text","message","body")||"").slice(0,1000),
+      meta: { words: num(pick(o,"words","word_count","length")), emoji: num(pick(o,"emoji","emojis","emoji_count")), question: bool(pick(o,"question","has_question","q")), sentiment: sent } };
+  }).filter(Boolean).sort((a,b)=>a.t-b.t);
+  return out.slice(-3000);
+}
+function readMeta(text){
+  let msgs = []; try{ msgs = parseMeta(text); }catch(e){ msgs = []; }
+  if(!msgs.length){ $("speech").textContent = "I couldn't read that metadata. Check the template: each row needs a timestamp and a sender."; setMood("neutral"); return; }
+  const names = [...new Set(msgs.map(m=>m.s))], me = names.includes("You") ? "You" : null;
+  current = "meta"; estimated = false; renderSamples();
+  load({msgs, me}, {scan:true, greet:`Got ${msgs.length} messages of metadata. No text needed, the patterns are all here! What do you want to know?`});
+}
+$("metaBtn").onclick = () => readMeta($("metaIn").value);
+$("metaFile").onchange = e => { const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ $("metaIn").value = String(fr.result).slice(0,400000); readMeta($("metaIn").value); }; fr.readAsText(f); e.target.value=""; };
+$("tmplCopy").onclick = async () => { try{ await navigator.clipboard.writeText($("metaTmpl").textContent); $("tmplCopy").textContent="Copied"; }catch(e){ const r=document.createRange(); r.selectNodeContents($("metaTmpl")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("tmplCopy").textContent="Selected"; } setTimeout(()=>$("tmplCopy").textContent="Copy template",1500); };
+$("tmplUse").onclick = () => {   // a fuller example built from the template's shape
+  const rows = ["timestamp,sender,words,emoji,question,sentiment"]; let t = Date.now() - 20*DAY; const r = mulberry(5);
+  for(let d=0; d<20; d++){ t = Date.now() - (20-d)*DAY + (9+r()*10)*HOUR; const late = d>=10;
+    for(let i=0;i<(late?3:7);i++){ const me = i%2===0; t += (me ? 2+r()*10 : (late ? 60+r()*240 : 1+r()*12))*MIN;
+      const dt = new Date(t), p = n=>String(n).padStart(2,"0");
+      rows.push(`${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())},${me?"me":"them"},${me?Math.round(5+r()*10):Math.round(late?1+r()*3:6+r()*10)},${me||!late?Math.round(r()*2):0},${(me||!late)&&r()<0.35?"yes":"no"},${me?(0.3+r()*0.5).toFixed(1):late?(-0.2+r()*0.3).toFixed(1):(0.3+r()*0.6).toFixed(1)}`); } }
+  $("metaIn").value = rows.join("\n"); readMeta($("metaIn").value); };
+
+/* ---------- donate anonymized stats ---------- */
+let db = null, user = null;
+const OWN = ["live","upload","meta"];
+function canDonate(){ return OWN.includes(current) && A && A.enough; }
+function refreshDonate(){
+  const ok = canDonate();
+  $("donateBtn").disabled = !(ok && $("donateOk").checked && db);
+  if(!db) $("donateMsg").textContent = "Sharing works when this page is opened in Claude while signed in.";
+  else if(!ok) $("donateMsg").textContent = OWN.includes(current) ? "Needs 6+ messages from both sides." : "Load your own chat first (live, upload or metadata).";
+  else if($("donateMsg").dataset.sent !== current+A.msgs.length) $("donateMsg").textContent = "";
+}
+function anonStats(){
+  const t0 = A.msgs[0].t;
+  return { at: new Date().toISOString(), source: current, verdict: verdict().kind, count: A.msgs.length,
+    msgs: A.msgs.slice(-500).map(m=>[Math.round((m.t-t0)/MIN), m.s==="You"?1:0, m.words||0, m.emo||0, m.q?1:0, +(m.warm||0).toFixed(2)]),
+    fields: ["minutes_from_start","from_you","words","emoji","question","warmth"] };
+}
+$("donateOk").onchange = refreshDonate;
+$("donateBtn").onclick = async () => {
+  if(!canDonate() || !db) return;
+  $("donateBtn").disabled = true; $("donateMsg").textContent = "Sending…";
+  try{
+    const id = await user.id(), ref = db.doc("submissions/"+id);
+    let prev = []; try{ const snap = await ref.get(); prev = (snap && (snap.data ? snap.data() : snap))?.donations || []; }catch(e){}
+    const donations = [...prev, anonStats()].slice(-5);
+    await ref.set({ donations, updated: new Date().toISOString() });
+    $("donateMsg").dataset.sent = current+A.msgs.length;
+    $("donateMsg").textContent = "Sent! Thank you for helping the research.";
+    loadInbox();
+  }catch(e){ $("donateMsg").textContent = "Couldn't send right now. Try again in a moment."; }
+  finally{ refreshDonate(); }
+};
+async function loadInbox(){
+  if(!db || !user || !(await user.isOwner?.())) return;
+  try{ const snap = await db.collection("submissions").get(); const docs = (snap.docs || snap || []).map(d=>d.data ? d.data() : d);
+    const n = docs.reduce((a,d)=>a+((d && d.donations)||[]).length, 0);
+    $("inbox").hidden = false; $("inboxTxt").textContent = `${docs.length} ${docs.length===1?"person has":"people have"} shared ${n} chat${n===1?"":"s"} of stats.`;
+    $("inboxCopy").onclick = async () => { try{ await navigator.clipboard.writeText(JSON.stringify(docs)); $("inboxCopy").textContent="Copied"; }catch(e){ $("inboxCopy").textContent="Copy failed"; } setTimeout(()=>$("inboxCopy").textContent="Copy all as JSON",1500); };
+  }catch(e){}
+}
+Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]).then(([d,u])=>{ db = d && u ? d : null; user = u; refreshDonate(); loadInbox(); }).catch(()=>refreshDonate());
+
+const TABS = ["upload","shots","live","room","meta","samples"];
+function showTab(id){ TABS.forEach(t=>{ $("tab-"+t).setAttribute("aria-selected", String(t===id)); $("pane-"+t).hidden = t!==id; }); if(id==="live") enterLive(); if(id==="room") enterRoom(); }
+TABS.forEach(t => $("tab-"+t).onclick = () => showTab(t));
+
+$("analyzeBtn").onclick = () => { const msgs = parse($("pasteIn").value); if(!msgs.length){ $("speech").textContent = "I couldn't read that. Each line needs a date, a time, a name and a colon."; setMood("worried"); return; }
+  current = "upload"; estimated = false; renderSamples(); load({msgs, me:null}, {scan:true, greet:"Read it. Names are hidden. If I got the sides wrong, tap \"I'm the other side\". What do you want to know?"}); };
+function takeTextFile(f){ if(!f) return;
+  if(BACKEND){ apiForm("/api/upload", [["file", f]]).then(r=>{ if(!r.messages?.length) throw 0; current = "upload"; estimated = false; renderSamples();
+      load({msgs: r.messages, me:null}, {scan:true, greet:"Read it on the server. Names are hidden, and the chat is deleted when this session ends. Got the sides wrong? Tap \"I'm the other side\"."}); })
+    .catch(()=>{ $("speech").textContent = "I couldn't read that file. Is it a chat export?"; }); return; }
+  const fr=new FileReader(); fr.onload=()=>{ $("pasteIn").value = String(fr.result).slice(0,200000); $("analyzeBtn").click(); }; fr.readAsText(f); }
+$("fileIn").onchange = e => { takeTextFile(e.target.files[0]); e.target.value=""; };
+const dz = $("dropzone");
+["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.remove("over"); }));
+dz.addEventListener("drop", e=>{ const f = e.dataTransfer?.files?.[0]; if(f) takeTextFile(f); });
+$("swapBtn").onclick = () => { swapped = !swapped; turns = []; rebuild({keepSwap:true}); };
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{ whoView = b.dataset.w; renderTiles(); });
+$("dockBtn").onclick = () => toggleDock($("dockList").hidden);
+document.addEventListener("click", e => { if(!$("dock").contains(e.target)) toggleDock(false); });
+document.addEventListener("keydown", e => { if(e.key==="Escape") toggleDock(false); });
+$("copyBtn").onclick = async () => { const t = $("sendMsg").textContent;
+  try{ await navigator.clipboard.writeText(t); $("copyBtn").textContent = "Copied"; }
+  catch(e){ const r = document.createRange(); r.selectNodeContents($("sendMsg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copyBtn").textContent = "Selected"; }
+  setTimeout(()=>$("copyBtn").textContent="Copy", 1500); };
+$("ctxIn").oninput = e => { context = e.target.value.trim(); };
+$("moreBtn").onclick = () => { const open = $("more").hidden; $("more").hidden = !open; $("moreBtn").setAttribute("aria-expanded", String(open)); $("moreBtn").textContent = open ? "Hide the full data ↑" : "See the full data ↓"; if(open) renderMore(); };
+$("askForm").onsubmit = e => { e.preventDefault(); ask($("q").value); };
+$("stopBtn").onclick = () => ctl?.abort();
+
+drawPersona(); renderLive();
+current = "fade"; renderSamples(); startBackend();
+load({msgs:gen(SAMPLES[0]), me:"Maya"}, {greet:"**The Slow Fade** loaded. Ask me anything, or tap a message and I'll decode it."});
+})();
+</script>
+</body>
+</html>
