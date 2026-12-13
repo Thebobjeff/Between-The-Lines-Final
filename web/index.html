@@ -8,9 +8,9 @@
 <meta name="claude:search" content="A playful texting analyzer where a co-pilot character reads a text conversation and gives a verdict with stat tiles, a pace chart and next steps. Upload a chat export, screenshots or metadata, chat live, or open a live room where two people text while an audience watches. Dark space-themed dashboard with selectable co-pilots.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Pacifico&family=Chewy&family=Nunito:wght@400;600;800&family=Anton&family=UnifrakturMaguntia&family=Space+Mono&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Patrick+Hand&family=Kalam:wght@400;700&display=swap">
 <style>
-/* Layout: answer first. Hero (pick a co-pilot + a transmission) → the reading room: transcript on one side, the answer shown as visuals + next move on the other → ask → why it exists → "See the full data" reveals the numbers. Single deliberate dark theme. */
+/* Layout: the chat first, with the co-pilot's short take and the Ask box stacked beside it → the numbers (hover any tile and the co-pilot explains it) → pace → add your own chat → why → full data. Each co-pilot has its own page theme. A separate nerd page explains the math. */
 :root{
   --void:#080A17; --hull:#111430; --hull-2:#181C3D; --rim:#2B3060;
   --ink:#EEEFFF; --dim:#A0A6D6; --faint:#6D73A6;
@@ -328,23 +328,394 @@ body{padding-bottom:110px}
 @media (max-width:900px){.statsgrid,.prefgrid{grid-template-columns:1fr}}
 @media (max-width:640px){.dock-name{display:none}.dock-btn{padding:5px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== v4: a page per co-pilot ===== */
+:root{--f-num:var(--f-mono);--f-logo:var(--f-display)}
+.logo{font-family:var(--f-logo)}
+.tile .big,.pacecard .big,.stat .v{font-family:var(--f-num)}
+.studs,.jstamp{display:none}
+.answer{position:relative}
+.vt{position:relative}
+.reading{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.reading .transcript{max-height:690px}
+.reading .side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.reading .log{max-height:300px}
+.firststep{margin:0;font-size:15px;font-weight:600}
+.fulltake summary{cursor:pointer;font-size:13.5px;color:var(--dim)}
+.fulltake[open] summary{margin-bottom:10px}
+.fulltake>*+*{margin-top:10px}
+.barbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.barbtns .btn{text-decoration:none;font-size:13.5px;padding:6px 12px}
+.tile[data-tip],.info{cursor:help}
+.tile:focus-visible{outline:2px solid var(--plasma)}
+.info::after{content:"ⓘ";margin-left:5px;opacity:.65;font-weight:400}
+.tile .label::after{content:"ⓘ";margin-left:5px;opacity:.55;font-weight:400}
+.prow{display:grid;grid-template-columns:44px 1fr;gap:2px 8px;align-items:baseline;padding:5px 0;border-top:1px dashed var(--rim)}
+.prow:first-of-type{border-top:0}
+.prow .who3{font-size:13px;color:var(--dim)}
+.prow .big{font-size:24px!important}
+.prow .was{grid-column:2}
+.tip{position:fixed;z-index:40;width:min(330px,calc(100vw - 24px));background:var(--hull);color:var(--ink);border:1.5px solid var(--plasma);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px rgba(0,0,0,.35);font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.tip b{font-family:var(--f-display);font-weight:500;font-size:15px}
+.tip p{margin:0}
+.tip .says{display:flex;gap:9px;align-items:flex-start;padding-top:9px;border-top:1px dashed var(--rim)}
+.tip .says svg{width:38px;height:38px;flex:none}
+.tip .says span{font-style:italic}
+@media (max-width:900px){.reading{grid-template-columns:1fr}.reading .transcript{max-height:460px}}
+
+/* nerd page */
+.nerd{position:relative;z-index:1;max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.nerd .panel{display:flex;flex-direction:column;gap:10px}
+.nerd h1{font-size:clamp(26px,4vw,40px);line-height:1.1}
+.nerd h2{font-size:18px}
+.nerd h3{font-size:15px;margin-top:6px}
+.nerd p,.nerd li{color:var(--dim);font-size:15px;margin:0}
+.nerd p b,.nerd li b{color:var(--ink)}
+.nerd ul,.nerd ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.nerd code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;background:var(--hull-2);padding:1px 6px;border-radius:5px;color:var(--ink)}
+.nerd pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;background:var(--void);color:var(--ink);border:1px solid var(--rim);border-radius:12px;padding:12px 14px;overflow-x:auto;margin:0;white-space:pre}
+.nerd table{width:100%;border-collapse:collapse;font-size:14px}
+.nerd th,.nerd td{text-align:left;padding:7px 8px;border-top:1px solid var(--rim);vertical-align:top}
+.nerd th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em;border-top:0}
+.nerd td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow span{border:1.5px solid var(--plasma);border-radius:10px;padding:6px 11px;font-size:13.5px;color:var(--ink);background:var(--hull-2)}
+.flow i{font-style:normal;color:var(--plasma)}
+.toc{display:flex;flex-wrap:wrap;gap:7px}
+.toc a{font-size:13px;color:var(--dim);border:1px solid var(--rim);border-radius:999px;padding:4px 11px;text-decoration:none}
+.toc a:hover{border-color:var(--plasma);color:var(--ink)}
+.nerdtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* ---------- BESTIE: sweet love ---------- */
+:root[data-persona="bestie"]{ --void:#FFE1EB; --hull:#FFF7FA; --hull-2:#FFE9F0; --rim:#F5B6CA; --ink:#5A1F3A; --dim:#86415F; --faint:#A86E88;
+  --plasma:#E0457A; --plasma-ink:#FFFFFF; --aura:#FF9F68; --glow3:#FFD166; --you:#2A8FD0; --them:#EE6236; --alert:#D9365F; --calm:#17925C;
+  --f-display:"Chewy","Nunito",cursive; --f-body:"Nunito",ui-sans-serif,system-ui,sans-serif; --f-mono:"Nunito",ui-sans-serif,sans-serif; --f-num:"Chewy","Nunito",cursive; --f-logo:"Pacifico",cursive; color-scheme:light }
+:root[data-persona="bestie"],:root[data-persona="bestie"] body{background:#FFDAE6 linear-gradient(180deg,#FFE6EE,#FFCFDE) fixed}
+[data-persona="bestie"] body{font-weight:600}
+[data-persona="bestie"] .panel{background:#FFF7FA;border:3px solid #fff;border-radius:26px;box-shadow:0 6px 0 #F3A5BE,0 14px 28px rgba(224,69,122,.16);backdrop-filter:none}
+[data-persona="bestie"] .tile{background:linear-gradient(#FFF1F6,#FFDCE8);border:3px solid #fff;border-radius:22px;box-shadow:0 4px 0 #EFA0BA,inset 0 2px 0 #fff;text-align:center;align-items:center}
+[data-persona="bestie"] .tile .chg{align-self:center}
+[data-persona="bestie"] .mini{align-self:stretch}
+[data-persona="bestie"] h1,[data-persona="bestie"] h2,[data-persona="bestie"] .vtitle,[data-persona="bestie"] .tile .big{font-weight:400;color:#E0457A}
+[data-persona="bestie"] h2{font-size:23px}
+[data-persona="bestie"] .label{color:#C2507A;font-weight:800}
+[data-persona="bestie"] .btn{border-radius:999px;border-width:2px}
+[data-persona="bestie"] .btn.primary{box-shadow:0 4px 0 #B3305C}
+[data-persona="bestie"] .logo{font-weight:400;font-size:clamp(24px,3.4vw,32px);color:#fff;text-shadow:0 3px 0 #E0577F,0 5px 0 #C03C66,0 8px 12px rgba(160,30,80,.3);-webkit-text-stroke:1px #E0577F}
+[data-persona="bestie"] .logo em{color:#fff;font-weight:400}
+[data-persona="bestie"] .intro h1 .k{color:#2A8FD0}
+[data-persona="bestie"] .move,[data-persona="bestie"] .pacecard{background:#FFEDF3;border:2px dashed #F5A3BE}
+[data-persona="bestie"] .chg.bad{background:#FFE0EA;color:#C2305C}
+[data-persona="bestie"] .chg.good{background:#DDF6E8;color:#137A4C}
+[data-persona="bestie"] .speech{background:#fff;border:2px solid #F5A3BE}
+[data-persona="bestie"] .speech::before{background:#fff;border-color:#F5A3BE}
+[data-persona="bestie"] .tip{border:3px solid #fff;box-shadow:0 5px 0 #F3A5BE,0 14px 28px rgba(224,69,122,.25);border-radius:22px}
+
+/* ---------- JAMAL: cutthroat, but got your back ---------- */
+:root[data-persona="jamal"]{ --void:#0B0B0D; --hull:#141416; --hull-2:#1F1F23; --rim:#3C3C42; --ink:#F4F4F4; --dim:#C8C8CC; --faint:#8E8E95;
+  --plasma:#E0142F; --plasma-ink:#FFFFFF; --aura:#FFFFFF; --glow3:#E0142F; --you:#9FD3FF; --them:#FF5A6E; --alert:#FF3B55; --calm:#7CF0B0;
+  --f-display:"Anton",Impact,sans-serif; --f-body:"Inter",ui-sans-serif,sans-serif; --f-mono:"Space Mono",ui-monospace,monospace; --f-num:"Anton",Impact,sans-serif; --f-logo:"UnifrakturMaguntia",serif; color-scheme:dark }
+:root[data-persona="jamal"],:root[data-persona="jamal"] body{background:#0B0B0D}
+[data-persona="jamal"] .panel{background:#141416;border:2.5px solid #F2F2F2;border-radius:8px;box-shadow:0 0 0 5px #0B0B0D,0 0 0 7px #F2F2F2;backdrop-filter:none}
+[data-persona="jamal"] .tile{background:repeating-linear-gradient(90deg,#141416 0 14px,#1B1B1E 14px 28px);border:2px solid #F2F2F2;border-radius:4px}
+[data-persona="jamal"] h1,[data-persona="jamal"] h2,[data-persona="jamal"] .vtitle{text-transform:uppercase;letter-spacing:.02em;font-weight:400}
+[data-persona="jamal"] h2{font-size:22px}
+[data-persona="jamal"] .vtitle{font-size:clamp(30px,3.6vw,42px);line-height:1;color:#fff!important}
+[data-persona="jamal"] .tile .big{font-size:clamp(28px,3.2vw,36px)}
+[data-persona="jamal"] .label{font-family:var(--f-mono);font-weight:400;letter-spacing:.16em}
+[data-persona="jamal"] .logo{font-size:clamp(30px,4.2vw,42px);font-weight:400;text-shadow:3px 3px 0 #E0142F}
+[data-persona="jamal"] .logo em{color:#fff;font-weight:400}
+[data-persona="jamal"] .intro h1 .k{color:#E0142F}
+[data-persona="jamal"] .btn{border-radius:4px;border:2px solid #F2F2F2}
+[data-persona="jamal"] .btn.primary{background:#F4F4F4;color:#0B0B0D;border-color:#F4F4F4;box-shadow:4px 4px 0 #E0142F}
+[data-persona="jamal"] .move{background:#F4F4F4;color:#0B0B0D;border:0;border-radius:4px;box-shadow:6px 6px 0 #E0142F}
+[data-persona="jamal"] .move .label,[data-persona="jamal"] .move .fulltake summary{color:#444}
+[data-persona="jamal"] .move .btn{color:#0B0B0D;background:#fff;border-color:#0B0B0D}
+[data-persona="jamal"] .move .bright p{color:#0B0B0D}
+[data-persona="jamal"] .move .sendit q{color:#0B0B0D;background:#DCEFFF}
+[data-persona="jamal"] .studs{display:block;height:16px;border-top:1.5px solid #555;border-bottom:1.5px solid #555;background:#1B1B1D radial-gradient(circle,#EEE 0 3px,#888 3.5px,transparent 4.5px);background-size:22px 16px}
+[data-persona="jamal"] .vt{padding-right:128px}
+[data-persona="jamal"] .jstamp:not(:empty){display:block;position:absolute;right:0;top:4px;transform:rotate(-10deg);font:24px/1 "Anton",Impact,sans-serif;color:#E0142F;border:3px solid #E0142F;padding:4px 10px;border-radius:4px;letter-spacing:.06em;white-space:nowrap}
+[data-persona="jamal"] .tip{border:2.5px solid #fff;border-radius:6px;box-shadow:5px 5px 0 #E0142F}
+[data-persona="jamal"] .speech{border:2px solid #fff;border-radius:6px}
+[data-persona="jamal"] .speech::before{border-color:#fff}
+
+/* ---------- MARIA: bright, vanilla, passionate ---------- */
+:root[data-persona="maria"]{ --void:#FBF7F0; --hull:#FFFFFF; --hull-2:#F6F0E6; --rim:#E8DFD1; --ink:#3C3530; --dim:#6B6159; --faint:#968B80;
+  --plasma:#4D6FD8; --plasma-ink:#FFFFFF; --aura:#7FA66A; --glow3:#F4B6C4; --you:#4D6FD8; --them:#E07B6A; --alert:#C0566F; --calm:#4E8A3E;
+  --f-display:"Playfair Display",Georgia,serif; --f-body:"DM Sans",ui-sans-serif,system-ui,sans-serif; --f-mono:"DM Sans",ui-sans-serif,sans-serif; --f-num:"Playfair Display",Georgia,serif; --f-logo:"Playfair Display",Georgia,serif; color-scheme:light }
+:root[data-persona="maria"],:root[data-persona="maria"] body{background:#FBF7F0}
+[data-persona="maria"] .panel{background:#fff;border:1px solid #EFE7DA;border-radius:10px;box-shadow:0 10px 28px rgba(80,60,40,.08);backdrop-filter:none}
+[data-persona="maria"] h1,[data-persona="maria"] h2,[data-persona="maria"] .vtitle,[data-persona="maria"] .logo,[data-persona="maria"] .logo em{font-style:italic}
+[data-persona="maria"] h2{font-size:21px;font-weight:600}
+[data-persona="maria"] h1{font-weight:600}
+[data-persona="maria"] .vtitle{color:#4D6FD8!important;font-weight:600}
+[data-persona="maria"] .tile .big{font-weight:600;color:#2F2A26}
+[data-persona="maria"] .tile{border-radius:18px;border:1.5px solid #ECE4D8}
+[data-persona="maria"] .tile:nth-child(6n+1){background:#E9EFFD}[data-persona="maria"] .tile:nth-child(6n+2){background:#EEF5E6}[data-persona="maria"] .tile:nth-child(6n+3){background:#FDECEF}
+[data-persona="maria"] .tile:nth-child(6n+4){background:#FFF6E0}[data-persona="maria"] .tile:nth-child(6n+5){background:#F1ECFB}[data-persona="maria"] .tile:nth-child(6n){background:#E7F3EF}
+[data-persona="maria"] .answer::before{content:"";position:absolute;top:-11px;left:50%;width:104px;height:24px;transform:translateX(-50%) rotate(-3deg);background:rgba(158,196,140,.55)}
+[data-persona="maria"] .btn{border-radius:999px}
+[data-persona="maria"] .label{letter-spacing:.2em;font-weight:500}
+[data-persona="maria"] .logo{font-weight:600;font-size:clamp(24px,3.4vw,32px)}
+[data-persona="maria"] .logo em{color:#E07B6A}
+[data-persona="maria"] .move{background:#F2F5FD;border:0}
+[data-persona="maria"] .pacecard{background:#FBF7F0}
+[data-persona="maria"] .tip{border:1px solid #EFE7DA;border-radius:12px;box-shadow:0 14px 30px rgba(80,60,40,.18)}
+
+/* ---------- PATRICK: pencil, ruled paper, data only ---------- */
+:root[data-persona="patrick"]{ --void:#F3EFE6; --hull:#F8F5EE; --hull-2:#EDE8DD; --rim:#8A857D; --ink:#2B2B2B; --dim:#4F4F4F; --faint:#7E7A74;
+  --plasma:#2B2B2B; --plasma-ink:#F8F5EE; --aura:#555; --glow3:#888; --you:#2B2B2B; --them:#8C8C8C; --alert:#2B2B2B; --calm:#2B2B2B;
+  --f-display:"Patrick Hand","Kalam",cursive; --f-body:"Patrick Hand","Kalam",cursive; --f-mono:"Patrick Hand","Kalam",cursive; --f-num:"Patrick Hand","Kalam",cursive; --f-logo:"Patrick Hand","Kalam",cursive; color-scheme:light }
+:root[data-persona="patrick"],:root[data-persona="patrick"] body{background:#F3EFE6 repeating-linear-gradient(transparent 0 31px,#D7DCE3 31px 32px)}
+[data-persona="patrick"] body{font-size:16.5px}
+[data-persona="patrick"] body::before{content:"";position:fixed;left:46px;top:0;bottom:0;width:1.5px;background:#E3B1B1;z-index:0}
+[data-persona="patrick"] .panel,[data-persona="patrick"] .tile,[data-persona="patrick"] .move,[data-persona="patrick"] .pacecard,[data-persona="patrick"] .speech,[data-persona="patrick"] .tip{background:rgba(248,245,238,.94);border:1.6px solid #4A4A4A;border-radius:14px 4px 12px 5px/5px 12px 4px 14px;box-shadow:2px 3px 0 -1px #F3EFE6,2px 3px 0 0 #A9A49B;backdrop-filter:none}
+[data-persona="patrick"] h1,[data-persona="patrick"] h2,[data-persona="patrick"] .vtitle,[data-persona="patrick"] .logo{font-weight:400}
+[data-persona="patrick"] h2{font-size:22px}
+[data-persona="patrick"] .vtitle{color:#2B2B2B!important}
+[data-persona="patrick"] .label{font-size:13px;letter-spacing:.06em;color:#666}
+[data-persona="patrick"] .chg{background:transparent!important;border:1px dashed #777;color:#2B2B2B!important}
+[data-persona="patrick"] .bright{background:transparent;border:1.4px dashed #777}
+[data-persona="patrick"] .bright span{color:#555}
+[data-persona="patrick"] .meter .fill{background:repeating-linear-gradient(45deg,#555 0 3px,transparent 3px 6px)}
+[data-persona="patrick"] .btn{border-radius:10px 3px 9px 4px;border:1.5px solid #4A4A4A;background:transparent}
+[data-persona="patrick"] .btn.primary{background:#2B2B2B;color:#F8F5EE}
+[data-persona="patrick"] .logo em{color:#2B2B2B}
+[data-persona="patrick"] .intro h1 .k{color:#2B2B2B;text-decoration:underline wavy #999}
+[data-persona="patrick"] #seg{display:none}
+[data-persona="patrick"] .tile .big{font-size:26px}
+[data-persona="patrick"] .msgwrap.you .msg{background:#E9E5DC;border:1px solid #B5B0A7}
+[data-persona="patrick"] .msgwrap.them .msg{background:#fff;border:1px solid #B5B0A7}
+[data-persona="patrick"] .note span,[data-persona="patrick"] .decode{border-style:dashed}
+.answer.redflag .vtitle{color:var(--alert)}
+
+
+/* ===== v5: store-style layout (header, search, category strip, deal cards, footer) ===== */
+body{padding:0!important}
+.wrap{padding-inline:max(16px,env(safe-area-inset-left,0px));margin-top:18px}
+.nerd{padding:22px max(16px,env(safe-area-inset-left,0px)) 0}
+#reading,#numbers,#pacePanel,#deals,#add,#whyPanel{scroll-margin-top:130px}
+.util{background:color-mix(in srgb,var(--void) 70%,#000 30%);color:var(--dim);font-size:12.5px;position:relative;z-index:3}
+.util-in{max-width:1160px;margin:0 auto;padding:6px 16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.util button{background:none;border:0;padding:0;color:var(--dim);font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
+.util-r{display:flex;gap:8px;align-items:center}
+.shop{position:sticky;top:0;z-index:15;background:var(--hull);border-bottom:1px solid var(--rim);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.shop-in{max-width:1160px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.shop .logo{white-space:nowrap}
+.who-chip{display:flex;flex-direction:column;align-items:flex-start;border:0;background:transparent;padding:2px 6px;line-height:1.15;border-radius:6px}
+.who-chip small,.tool small{font-size:11.5px;color:var(--faint)}
+.who-chip b,.tool b{font-size:14px;font-weight:700}
+.who-chip b::after{content:" ▾";color:var(--faint);font-weight:400}
+.who-chip:hover,.tool:hover{background:var(--hull-2)}
+.qsearch{display:flex;min-width:0;border:2px solid var(--plasma);border-radius:6px;overflow:hidden;background:var(--void)}
+.qsearch input{flex:1;min-width:0;border:0!important;border-radius:0!important;background:transparent!important;padding:10px 12px!important;font-size:15px}
+.qsearch input:focus{outline:none}
+.qgo{border:0;background:var(--plasma);color:var(--plasma-ink);font-weight:700;padding:0 20px;font-size:14px}
+.tools{display:flex;gap:6px;align-items:center}
+.tool{display:flex;flex-direction:column;align-items:flex-start;border:0;background:transparent;padding:3px 8px;border-radius:6px;line-height:1.15}
+.cats{background:var(--plasma);color:var(--plasma-ink)}
+.cats-in{max-width:1160px;margin:0 auto;padding:0 16px;display:flex;gap:2px;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+.cats-in::-webkit-scrollbar{display:none}
+.cat{border:0;background:transparent;color:inherit;padding:9px 13px;font-size:14px;font-weight:600;white-space:nowrap;border-radius:0}
+.cat:hover{background:rgba(0,0,0,.16)}
+.cat.strong{background:rgba(0,0,0,.18)}
+.catmenu{position:relative}
+.catlist{position:fixed;z-index:30;margin-top:2px;background:var(--hull);color:var(--ink);border:1px solid var(--rim);border-radius:6px;box-shadow:0 10px 26px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:220px;padding:6px}
+.catlist button{border:0;background:transparent;text-align:left;padding:9px 12px;font-size:14px;border-radius:4px}
+.catlist button:hover{background:var(--hull-2)}
+.promo{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;padding:16px 20px;border:1px solid var(--rim);border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--plasma) 18%,var(--hull)),var(--hull))}
+.promo h1{font-size:clamp(20px,2.6vw,28px);line-height:1.15}
+.promo h1 .k{color:var(--plasma);font-family:var(--f-mono)}
+.promo p{margin:4px 0 0;color:var(--dim);font-size:14.5px}
+.promo .btn{padding:11px 20px;font-size:15px}
+.sechead h2{position:relative}
+.seeall{border:0;background:none;color:var(--plasma);font-size:13.5px;font-weight:600;padding:0}
+.seeall:hover{text-decoration:underline}
+/* stat tiles read like product cards: badge on top, big number + small unit, old value struck through */
+.tile{position:relative}
+.tile .big strong{font-weight:inherit}
+.tile .big small,.pacecard .big small{font-size:.5em;margin-left:3px;font-weight:400;opacity:.85}
+.tile .was s{opacity:.85}
+.tile .chg{order:-1;margin:0 0 2px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+/* sample chats as deal cards */
+.dealrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.deal{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--rim);background:var(--void);border-radius:8px;padding:14px;min-width:0;color:var(--ink)}
+.deal:hover{border-color:var(--plasma);box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.deal[aria-pressed="true"]{border-color:var(--plasma);box-shadow:0 0 0 2px var(--plasma) inset}
+.dtag{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--faint)}
+.dtag b{color:var(--ink);font-size:15px;letter-spacing:0;margin-right:3px}
+.dbig{font-family:var(--f-num);font-size:34px;line-height:1.05;color:var(--plasma);font-weight:600}
+.dbig small{font-size:13px;color:var(--dim);font-family:var(--f-body);margin-right:4px;font-weight:600}
+.dsub{font-size:12.5px;color:var(--dim);margin-top:-2px}
+.deal b.dt{font-family:var(--f-display);font-size:15.5px;margin-top:6px;font-weight:600}
+.dtx{font-size:13px;color:var(--dim)}
+.dgo{margin-top:auto;padding-top:8px;font-size:13px;font-weight:700;color:var(--plasma)}
+/* footer */
+.foot{margin-top:28px;background:var(--hull);border-top:1px solid var(--rim);position:relative;z-index:1}
+.foot-in{max-width:1160px;margin:0 auto;padding:26px 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.foot h4{margin:0 0 10px;font-family:var(--f-display);font-size:15px;font-weight:600}
+.foot button{display:block;border:0;background:none;padding:3px 0;color:var(--dim);font-size:14px;text-align:left}
+.foot button:hover{color:var(--ink);text-decoration:underline}
+.foot p{margin:0;color:var(--dim);font-size:13.5px}
+.foot-bot{border-top:1px solid var(--rim);text-align:center;font-size:12.5px;color:var(--faint);padding:14px 16px 120px}
+/* header tucks away after the first scroll; a pill brings it back */
+.shop{transition:transform .28s ease}
+.shop.tucked{transform:translateY(calc(-100% - 12px));box-shadow:none}
+.navpill{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:16;border:1.5px solid var(--rim);background:var(--hull);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:13.5px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.navpill:hover{border-color:var(--plasma)}
+#reading,#numbers,#pacePanel,#deals,#add,#whyPanel{scroll-margin-top:24px!important}
+/* smaller promo banner */
+.promo{padding:10px 16px!important;gap:8px 16px}
+.promo h1{font-size:clamp(16px,1.8vw,19px)!important}
+.promo p{font-size:13px!important;margin-top:2px!important}
+.promo .btn{padding:7px 14px!important;font-size:13.5px!important}
+[data-persona="patrick"] .navpill{border-radius:12px 4px 10px 4px/4px 10px 4px 12px;border-color:#4A4A4A}
+[data-persona="jamal"] .navpill{border-radius:4px;border:2px solid #F2F2F2;box-shadow:4px 4px 0 #E0142F}
+[data-persona="bestie"] .navpill{border:3px solid #fff;box-shadow:0 4px 0 #F3A5BE;color:#E0457A}
+/* persona touches on the new chrome */
+[data-persona="bestie"] .shop{background:#fff;border-bottom:3px solid #F5B6CA}
+[data-persona="bestie"] .qsearch{border-radius:999px;border-width:3px}
+[data-persona="bestie"] .qgo{border-radius:0 999px 999px 0}
+[data-persona="bestie"] .cats{background:#E0457A;color:#fff}
+[data-persona="bestie"] .util{background:#E0457A;color:#fff}[data-persona="bestie"] .util button{color:#fff}
+[data-persona="bestie"] .promo{background:#fff;border:3px solid #fff;border-radius:22px;box-shadow:0 5px 0 #F3A5BE}
+[data-persona="bestie"] .deal{background:linear-gradient(#FFF1F6,#FFDCE8);border:3px solid #fff;border-radius:20px;box-shadow:0 4px 0 #EFA0BA}
+[data-persona="bestie"] .dbig{font-weight:400}
+[data-persona="bestie"] .foot{background:#fff}
+[data-persona="jamal"] .shop{background:#0B0B0D;border-bottom:2px solid #F2F2F2}
+[data-persona="jamal"] .qsearch{border-radius:4px;border-color:#F2F2F2}
+[data-persona="jamal"] .qgo{background:#F2F2F2;color:#0B0B0D;font-family:"Anton",Impact,sans-serif;font-weight:400;letter-spacing:.06em}
+[data-persona="jamal"] .cats{background:#E0142F;color:#fff}
+[data-persona="jamal"] .cat{font-family:"Space Mono",monospace;font-weight:400;text-transform:uppercase;font-size:12.5px;letter-spacing:.06em}
+[data-persona="jamal"] .promo{background:#141416;border:2.5px solid #F2F2F2;border-radius:6px;box-shadow:6px 6px 0 #E0142F}
+[data-persona="jamal"] .deal{background:#141416;border:2px solid #F2F2F2;border-radius:4px}
+[data-persona="jamal"] .dbig{color:#fff;font-weight:400}
+[data-persona="jamal"] .foot{background:#0B0B0D;border-top:2px solid #F2F2F2}
+[data-persona="maria"] .cats{background:#4D6FD8}
+[data-persona="maria"] .util{background:#F4B6C4;color:#5A2E39}[data-persona="maria"] .util button{color:#5A2E39}
+[data-persona="maria"] .qsearch{border-radius:999px}
+[data-persona="maria"] .promo{background:linear-gradient(90deg,#E9EFFD,#FDECEF 60%,#EEF5E6);border-color:#EFE7DA;border-radius:12px}
+[data-persona="maria"] .deal{background:#fff;border-radius:16px}
+[data-persona="maria"] .deal:nth-child(4n+1){background:#E9EFFD}[data-persona="maria"] .deal:nth-child(4n+2){background:#EEF5E6}[data-persona="maria"] .deal:nth-child(4n+3){background:#FDECEF}[data-persona="maria"] .deal:nth-child(4n){background:#FFF6E0}
+[data-persona="maria"] .dbig{font-style:italic}
+[data-persona="maria"] .foot{background:#fff}
+[data-persona="patrick"] .shop,[data-persona="patrick"] .foot{background:#F8F5EE;box-shadow:none;border-color:#4A4A4A}
+[data-persona="patrick"] .cats{background:transparent;color:#2B2B2B;border-top:1.5px solid #4A4A4A;border-bottom:1.5px solid #4A4A4A}
+[data-persona="patrick"] .cat.strong{background:#E9E5DC}
+[data-persona="patrick"] .util{background:#EDE8DD;color:#4F4F4F}
+[data-persona="patrick"] .qsearch{border:1.6px solid #4A4A4A;border-radius:12px 4px 10px 4px/4px 10px 4px 12px}
+[data-persona="patrick"] .promo,[data-persona="patrick"] .deal{background:rgba(248,245,238,.94);border:1.6px solid #4A4A4A;border-radius:14px 4px 12px 5px/5px 12px 4px 14px;box-shadow:2px 3px 0 -1px #F3EFE6,2px 3px 0 0 #A9A49B}
+[data-persona="patrick"] .dbig{color:#2B2B2B;font-weight:400}
+@media (max-width:980px){.dealrow{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-in{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .shop-in{grid-template-columns:auto 1fr auto;gap:8px 10px;padding:8px 12px}
+  .shop .logo{grid-column:1/3;font-size:20px}
+  .who-chip{grid-column:3;grid-row:1;justify-self:end}
+  .qsearch{grid-column:1/-1;grid-row:2}
+  .tools{display:none}
+  .reading .side{display:contents}
+  #answer{order:1} #tpanel{order:2} .reading .comms{order:3}
+  #reading,#numbers,#pacePanel,#deals,#add,#whyPanel{scroll-margin-top:150px}
+  .util-r{display:none}
+}
+:root:not([data-persona]) .panel,:root[data-persona="vela"] .panel{border-radius:10px;backdrop-filter:none}
+:root:not([data-persona]) .tile,:root[data-persona="vela"] .tile{border-radius:8px}
+@media (max-width:640px){.promo{display:none}.wrap{margin-top:12px}}
+@media (max-width:640px){.dealrow{grid-template-columns:1fr 1fr;gap:8px}.deal{padding:11px}.dbig{font-size:28px}.promo .btn{width:100%}}
 </style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
-<div class="wrap">
-  <div class="bar">
+<div id="app">
+<div class="util"><div class="util-in"><span>🔒 Private by design. Chats are deleted automatically after each session.</span><span class="util-r"><button type="button" id="utilNerd">How it works</button><span aria-hidden="true">·</span><button type="button" id="utilSamples">Sample chats</button></span></div></div>
+<header class="shop" id="shop">
+  <div class="shop-in">
     <div class="logo">Between <em>the</em> Lines</div>
-    <span class="status" id="status"><span class="led"></span><span id="statusTxt">co-pilot online</span></span>
+    <button class="who-chip" id="whoChip" type="button" title="Switch co-pilot"><small>Reading with</small><b id="whoChipName">Vela</b></button>
+    <form class="qsearch" id="qsearch" role="search"><input type="text" id="qs" autocomplete="off" placeholder="Ask about this chat…" aria-label="Ask your co-pilot about this chat"><button type="submit" class="qgo">Ask</button></form>
+    <div class="tools">
+      <button class="tool" id="addJump" type="button"><small>Your chat</small><b>+ Add a chat</b></button>
+      <button class="tool" id="nerdBtn" type="button"><small>For nerds</small><b>How it works</b></button>
+      <span class="status" id="status"><span class="led"></span><span id="statusTxt">co-pilot online</span></span>
+    </div>
+  </div>
+  <nav class="cats" aria-label="Sections"><div class="cats-in">
+    <div class="catmenu"><button class="cat strong" id="catBtn" type="button" aria-expanded="false" aria-controls="catList">☰ Ways to add a chat</button>
+      <div class="catlist" id="catList" hidden><button type="button" data-tab="upload">Upload a text file</button><button type="button" data-tab="shots">Screenshots</button><button type="button" data-tab="live">Live chat</button><button type="button" data-tab="room">Live room</button><button type="button" data-tab="meta">Metadata</button><button type="button" data-tab="samples">Samples</button></div></div>
+    <button class="cat" type="button" data-go="reading">The chat</button><button class="cat" type="button" data-go="numbers">The numbers</button><button class="cat" type="button" data-go="pacePanel">Pace check</button><button class="cat" type="button" data-go="deals">Sample chats</button><button class="cat" type="button" data-go="add">Add your chat</button><button class="cat" type="button" data-go="whyPanel">Why it exists</button><button class="cat" type="button" id="catNerd">How it works</button>
+  </div></nav>
+</header>
+<button class="navpill" id="navPill" type="button" aria-controls="shop" aria-expanded="false" hidden>☰ Menu</button>
+<div class="studs" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="promo"><div><h1>Ever stared at <span class="k">"k."</span> for twenty minutes?</h1><p>Your co-pilot reads the tone, timing and energy that texting hides. A sample chat is loaded. Hover any number to hear what it means.</p></div><button class="btn primary" id="promoAdd" type="button">Read my chat</button></div>
+
+  <div class="reading" id="reading">
+    <section class="panel tpanel" id="tpanel" aria-label="Conversation">
+      <div class="beamline" aria-hidden="true"></div>
+      <div class="sechead"><h2 id="tTitle">The chat</h2><div class="crow"><span class="srclabel" id="srcLabel"></span><button class="btn" id="swapBtn" type="button" style="padding:4px 10px;font-size:12.5px">I'm the other side</button></div></div>
+      <div class="transcript" id="transcript"></div>
+      <p class="hint" style="margin:10px 0 0">Tap any message to decode it.</p>
+    </section>
+    <div class="side">
+      <section class="panel answer" id="answer" aria-live="polite">
+        <div class="vhead">
+          <div id="bigFace"></div>
+          <div class="speech" id="speech">Pick a conversation and I'll read it!</div>
+        </div>
+        <div class="vt"><span class="label" id="ansLabel">The answer</span><div class="vtitle" id="vTitle">Reading…</div><div class="jstamp" id="jstamp" aria-hidden="true"></div></div>
+        <p class="vline" id="vLine"></p>
+        <div class="meter" id="meter"><span>How sure</span><div class="track"><div class="fill" id="meterFill" style="width:0%"></div></div><b id="meterVal">—</b></div>
+        <div class="move" id="move">
+          <span class="label" id="moveLabel">Your move</span>
+          <p class="firststep" id="firstStep"></p>
+          <details class="fulltake" id="fullTake"><summary id="fullSum">The full take</summary>
+            <div class="bright" id="bright"><span id="brightLab">Bright spot</span><p id="brightTxt"></p></div>
+            <ol id="steps"></ol>
+            <div class="sendit" id="sendit"><q id="sendMsg"></q><button class="btn" id="copyBtn" type="button">Copy</button></div>
+          </details>
+        </div>
+      </section>
+      <section class="panel comms" aria-label="Ask your co-pilot">
+        <div class="sechead" style="margin:0"><h2 id="askTitle">Ask Vela</h2><span class="hint" id="modeNote"></span></div>
+        <div class="log" id="log"></div>
+        <div class="chips" id="chips"></div>
+        <form class="askbar" id="askForm">
+          <input type="text" id="q" autocomplete="off" placeholder="What are you wondering?" aria-label="Your question">
+          <button class="btn primary" id="askBtn" type="submit">Ask</button>
+          <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+        </form>
+      </section>
+    </div>
   </div>
 
-  <header class="intro">
-    <h1>Ever stared at <span class="k">"k."</span> for twenty minutes?</h1>
-    <p>Upload a chat and your co-pilot reads the tone, timing and energy that texting hides. A sample chat is loaded below so you can look around first.</p>
-  </header>
+  <section class="panel numbers" id="numbers" aria-label="The numbers">
+    <div class="sechead" style="margin:0"><h2 id="numTitle">The numbers</h2><div class="crow"><span class="hint" id="splitNote2"></span><div class="seg" id="seg"><button type="button" data-w="Them" aria-pressed="true">Them</button><button type="button" data-w="You" aria-pressed="false">You</button></div></div></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="sechead" style="margin:6px 0 0"><span class="label" id="wkLabel">Week by week</span><div class="legend" id="legend"></div></div>
+    <div class="charts">
+      <div class="chart"><span class="label info" tabindex="0" data-tip="c1">Messages sent</span><div id="c1"></div></div>
+      <div class="chart"><span class="label info" tabindex="0" data-tip="c2">Median reply time</span><div id="c2"></div></div>
+      <div class="chart"><span class="label info" tabindex="0" data-tip="c3">Warmth</span><div id="c3"></div></div>
+    </div>
+    <p class="empty" id="numbersEmpty" hidden>Numbers show up once there are 6 or more messages from both sides.</p>
+  </section>
 
-  <section class="panel prefs" id="start" aria-label="Add a conversation">
-    <div class="sechead" style="margin:0"><h2>Start here: add a conversation</h2><span class="safe" id="safeNote"><b>Private by design.</b> Chats are deleted automatically after each session.</span></div>
+  <section class="panel deals" id="deals" aria-label="Sample chats">
+    <div class="sechead" style="margin:0"><h2 id="dealsTitle">Try a sample chat</h2><button class="seeall" type="button" data-tab="samples">All ways to add a chat ›</button></div>
+    <div class="dealrow" id="dealRow"></div>
+  </section>
+
+  <section class="panel pace" id="pacePanel" aria-label="Pace check">
+    <div class="sechead" style="margin:0"><h2>Pace check</h2><span class="hint">Every dot is one reply. Higher means slower. The line is the typical pace.</span></div>
+    <div class="pacegrid">
+      <div class="fig" id="paceFig"></div>
+      <div class="pacecards" id="paceCards"></div>
+    </div>
+  </section>
+
+  <section class="panel prefs" id="add" aria-label="Add a conversation">
+    <div class="sechead" style="margin:0"><h2 id="addTitle">Add your own chat</h2><span class="safe" id="safeNote"><b>Private by design.</b> Chats are deleted automatically after each session.</span></div>
     <div class="prefgrid">
       <div class="pane-wrap">
       <div class="tabs" role="tablist" aria-label="Choose how to add a conversation">
@@ -443,64 +814,7 @@ body{padding-bottom:110px}
     </div>
   </section>
 
-  <div class="statsgrid">
-    <section class="panel answer" id="answer" aria-live="polite">
-      <div class="vhead">
-        <div id="bigFace"></div>
-        <div class="speech" id="speech">Pick a conversation and I'll read it!</div>
-      </div>
-      <div><span class="label" id="ansLabel">The answer</span><div class="vtitle" id="vTitle">Reading…</div></div>
-      <p class="vline" id="vLine"></p>
-      <div class="bright" id="bright"><span id="brightLab">Bright spot</span><p id="brightTxt"></p></div>
-      <div class="meter" id="meter"><span>How sure</span><div class="track"><div class="fill" id="meterFill" style="width:0%"></div></div><b id="meterVal">—</b></div>
-      <div class="move" id="move">
-        <span class="label" id="moveLabel">Your move</span>
-        <ol id="steps"></ol>
-        <div class="sendit"><q id="sendMsg"></q><button class="btn" id="copyBtn" type="button">Copy</button></div>
-      </div>
-    </section>
-
-    <section class="panel numbers" id="numbers" aria-label="The numbers">
-      <div class="sechead" style="margin:0"><h2>The numbers</h2><div class="crow"><span class="srclabel" id="srcLabel"></span><span class="hint" id="splitNote2"></span><div class="seg" id="seg"><button type="button" data-w="Them" aria-pressed="true">Them</button><button type="button" data-w="You" aria-pressed="false">You</button></div></div></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="sechead" style="margin:6px 0 0"><span class="label">Week by week</span><div class="legend" id="legend"></div></div>
-      <div class="charts">
-        <div class="chart"><span class="label">Messages sent</span><div id="c1"></div></div>
-        <div class="chart"><span class="label">Median reply time</span><div id="c2"></div></div>
-        <div class="chart"><span class="label">Warmth</span><div id="c3"></div></div>
-      </div>
-      <p class="empty" id="numbersEmpty" hidden>Numbers show up once there are 6 or more messages from both sides.</p>
-    </section>
-  </div>
-
-  <section class="panel pace" id="pacePanel" aria-label="Pace check">
-    <div class="sechead" style="margin:0"><h2>Pace check</h2><span class="hint">Every dot is one reply. Higher means slower. The line is the typical pace.</span></div>
-    <div class="pacegrid">
-      <div class="fig" id="paceFig"></div>
-      <div class="pacecards" id="paceCards"></div>
-    </div>
-  </section>
-
-  <div class="room">
-    <section class="panel tpanel" id="tpanel" aria-label="Conversation">
-      <div class="beamline" aria-hidden="true"></div>
-      <div class="sechead"><h2 id="tTitle">The chat</h2><div class="crow"><button class="btn" id="swapBtn" type="button" style="padding:4px 10px;font-size:12.5px">I'm the other side</button></div></div>
-      <div class="transcript" id="transcript"></div>
-      <p class="hint" style="margin:10px 0 0">Tap any message to decode it.</p>
-    </section>
-    <section class="panel comms" aria-label="Ask your co-pilot">
-      <div class="sechead" style="margin:0"><h2 id="askTitle">Ask Vela</h2><span class="hint" id="modeNote"></span></div>
-      <div class="log" id="log"></div>
-      <div class="chips" id="chips"></div>
-      <form class="askbar" id="askForm">
-        <input type="text" id="q" autocomplete="off" placeholder="What are you wondering?" aria-label="Your question">
-        <button class="btn primary" id="askBtn" type="submit">Ask</button>
-        <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
-      </form>
-    </section>
-  </div>
-
-  <section class="panel why" aria-label="Why this exists">
+  <section class="panel why" id="whyPanel" aria-label="Why this exists">
     <div><h3>Face to face you get</h3><div class="cues"><span class="cue kept">words</span><span class="cue">tone of voice</span><span class="cue">expressions</span><span class="cue">pauses</span><span class="cue">energy</span></div></div>
     <div><h3>Over text you get</h3><div class="cues"><span class="cue kept">words</span><span class="cue lost">tone of voice</span><span class="cue lost">expressions</span><span class="cue lost">pauses</span><span class="cue lost">energy</span></div><p style="margin-top:10px">That's why "sure." can feel like a threat.</p></div>
     <div><h3>Your co-pilot recovers</h3><div class="map"><div><span>pauses</span><span>→</span><span>reply time</span></div><div><span>energy</span><span>→</span><span>warmth</span></div><div><span>interest</span><span>→</span><span>questions asked</span></div><div><span>effort</span><span>→</span><span>length, who texts first</span></div></div></div>
@@ -520,8 +834,170 @@ body{padding-bottom:110px}
     </section>
   </div>
 
-  <footer>Chats are deleted automatically after each session. Your co-pilot reads patterns, not minds. Texting habits are clues, not proof of how someone feels. Use the reading to start a real conversation. All sample chats are fictional.</footer>
 </div>
+<footer class="foot">
+  <div class="foot-in">
+    <div><h4>Get to know us</h4><button type="button" data-foot="nerd">How it works</button><button type="button" data-go="whyPanel">Why it exists</button><button type="button" data-go="numbers">The numbers</button><button type="button" data-go="pacePanel">Pace check</button></div>
+    <div><h4>Add a chat</h4><button type="button" data-tab="upload">Upload a text file</button><button type="button" data-tab="shots">Screenshots</button><button type="button" data-tab="live">Live chat</button><button type="button" data-tab="room">Live room</button><button type="button" data-tab="meta">Metadata</button></div>
+    <div><h4>Co-pilots</h4><button type="button" data-p="vela">Vela</button><button type="button" data-p="bestie">Bestie</button><button type="button" data-p="jamal">Jamal</button><button type="button" data-p="maria">Maria</button><button type="button" data-p="patrick">Patrick</button></div>
+    <div><h4>Privacy</h4><p>Names become "You" and "Them". Chats are deleted automatically after each session. Sharing stats is opt-in and never includes words.</p></div>
+  </div>
+  <div class="foot-bot">© 2026 Between The Lines · a class project · Your co-pilot reads patterns, not minds: texting habits are clues, not proof. All sample chats are fictional.</div>
+</footer>
+</div>
+
+<main class="nerd" id="nerd" hidden aria-label="How it works, for nerds">
+  <div class="nerdtop"><div class="logo">Between <em>the</em> Lines</div><button class="btn primary" id="nerdBack" type="button">← Back to the app</button></div>
+  <section class="panel">
+    <span class="label">The nerd page</span>
+    <h1>How Between The Lines actually works</h1>
+    <p>Everything your co-pilot says comes from a handful of measurements, a few rules and some thresholds. No mind reading. This page shows all of it, including the exact numbers behind the chat you have loaded right now.</p>
+    <nav class="toc" aria-label="On this page"><a href="#n-pipe">Pipeline</a><a href="#n-parse">Parsing</a><a href="#n-anon">Names</a><a href="#n-feat">Features</a><a href="#n-reply">Reply time</a><a href="#n-halves">Halves</a><a href="#n-find">Findings</a><a href="#n-verdict">Verdict</a><a href="#n-pace">Pace check</a><a href="#n-notes">Margin notes</a><a href="#n-voice">Co-pilots</a><a href="#n-ai">The AI part</a><a href="#n-priv">Privacy</a><a href="#n-live">Your chat, raw</a><a href="#n-limits">Limits</a></nav>
+  </section>
+
+  <section class="panel" id="n-pipe">
+    <h2>1. The pipeline</h2>
+    <div class="flow"><span>Chat in</span><i>→</i><span>Parse</span><i>→</i><span>Swap names for You / Them</span><i>→</i><span>Score each message</span><i>→</i><span>Split into conversations</span><i>→</i><span>Compare first half vs second half</span><i>→</i><span>Findings</span><i>→</i><span>Verdict + confidence</span><i>→</i><span>Co-pilot voice</span><i>→</i><span>(optional) AI answers questions</span></div>
+    <p>All of the math runs in your browser (or on the project's server, which uses the same rules in Python). The AI model is only used for the <b>Ask</b> box, tapping a message to decode it, and reading screenshots. The verdict, numbers and charts never need an AI.</p>
+  </section>
+
+  <section class="panel" id="n-parse">
+    <h2>2. Parsing the chat</h2>
+    <p>Each line is matched against two patterns:</p>
+    <pre>[2026-09-03 19:42] Maya: did you see this?        ← ISO dates (and WhatsApp "2026-09-03, 19:42 - Maya: …")
+9/3/26, 7:42 PM - Maya: did you see this?         ← US / EU dates, 12 or 24 hour</pre>
+    <ul>
+      <li>A line that doesn't match is glued onto the previous message (multi-line texts).</li>
+      <li><code>&lt;Media omitted&gt;</code> lines are dropped.</li>
+      <li>Only the two people who sent the most messages are kept, so group chats become a two-person read.</li>
+      <li><b>Screenshots</b> go to a vision model that returns JSON: right-side bubbles are you, left-side bubbles are them. Missing times are estimated 3 minutes apart and the chat is labelled "times estimated".</li>
+      <li><b>Metadata</b> (CSV or JSON) needs only <code>timestamp</code> and <code>sender</code>. Optional columns: <code>words</code>, <code>emoji</code>, <code>question</code>, <code>sentiment</code> (−1 to 1), <code>text</code>.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="n-anon">
+    <h2>3. Names become "You" and "Them"</h2>
+    <p>Whoever is named "Me"/"You" (or the person the sample belongs to) becomes <b>You</b>; the other becomes <b>Them</b>. Their names are also scrubbed inside message text and replaced with <code>[you]</code> / <code>[them]</code>, except short words like "me", "her" or "him" that are also real names. "I'm the other side" swaps the two. Dates and times are kept because the timing is the most important signal.</p>
+  </section>
+
+  <section class="panel" id="n-feat">
+    <h2>4. What gets measured on every message</h2>
+    <table>
+      <tr><th>Feature</th><th>How</th></tr>
+      <tr><td>words</td><td>Count of letter words (an emoji-only text counts as 1).</td></tr>
+      <tr><td>question</td><td>Contains a <code>?</code></td></tr>
+      <tr><td>emoji</td><td>Count of emoji (hearts, faces, sparkles…)</td></tr>
+      <tr><td>exclamations</td><td>Count of <code>!</code>, capped at 2</td></tr>
+      <tr><td>hedges</td><td>"maybe", "not sure", "we'll see", "idk", "later", "busy"</td></tr>
+      <tr><td>curt</td><td>A short reply of only letters ending in a period, like "fine." or "sure."</td></tr>
+      <tr><td>positive / negative words</td><td>Small word lists: "love", "haha", "definitely"… vs "sorry", "busy", "whatever", "k"…</td></tr>
+    </table>
+    <h3>The warmth score</h3>
+    <pre>warmth = positive − negative
+       + 0.6 × emoji + 0.4 × exclamations
+       − 0.6 × hedges − 0.5 × curt
+       + 0.5 × min(1, words ÷ 12)</pre>
+    <p>0 is neutral, above 1 reads warm, below 0 reads cool. With metadata, a <code>sentiment</code> column replaces the word lists (<code>sentiment × 2.5</code>).</p>
+  </section>
+
+  <section class="panel" id="n-reply">
+    <h2>5. Conversations and reply time</h2>
+    <ul>
+      <li>A gap of <b>8 hours or more</b> starts a new conversation. Whoever sends that first message "texted first".</li>
+      <li>A <b>reply</b> is a message from the other person inside the same conversation. Its reply time is the gap since the previous message.</li>
+      <li>We use the <b>median</b>, not the average, so one 6-hour wait doesn't swamp twenty 2-minute replies.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="n-halves">
+    <h2>6. First half vs second half</h2>
+    <p>The chat is split at its <b>middle message</b>, not the middle date. A chat that was busy on day one and quiet after is still compared fairly. Every tile shows the second half and says what it "was" in the first half.</p>
+    <p>If the chat has fewer than 20 messages, covers less than 2 hours, or either person has fewer than 3 messages in a half, there's no trend to call. You get a <b>snapshot</b> of the whole chat instead.</p>
+  </section>
+
+  <section class="panel" id="n-find">
+    <h2>7. Findings: what counts as a real change</h2>
+    <table>
+      <tr><th>Signal</th><th>Medium change</th><th>Big change</th></tr>
+      <tr><td>Reply time</td><td>1.6× slower (or 0.6× faster)</td><td>3× slower (or 0.33× faster)</td></tr>
+      <tr><td>Message length</td><td>25% shorter / 30% longer</td><td>45% shorter / 60% longer</td></tr>
+      <tr><td>Warmth</td><td>±0.45</td><td>±0.9</td></tr>
+      <tr><td>Questions</td><td>±15 points</td><td>±25 points</td></tr>
+      <tr><td>Who texts first</td><td>±15 points</td><td>±30 points</td></tr>
+      <tr><td>Texts per day (both)</td><td>0.6× or 1.8×</td><td>0.4× or 2.5×</td></tr>
+    </table>
+    <p>Length changes also need at least 1.5 words of difference. Anything smaller is treated as noise and not mentioned.</p>
+  </section>
+
+  <section class="panel" id="n-verdict">
+    <h2>8. The verdict and "How sure"</h2>
+    <p>Each finding scores points: big = 2, medium = 1, counted as positive or negative for the person it's about.</p>
+    <table>
+      <tr><th>Verdict</th><th>Rule (checked in this order)</th><th>How sure</th></tr>
+      <tr><td>Cold</td><td>Both people have 4+ negative points and fewer than 2 positive</td><td>60 + 3 × all negative points, max 95%</td></tr>
+      <tr><td>Fading</td><td>Them: positive − negative ≤ −3</td><td>55 + 5 × their negative points</td></tr>
+      <tr><td>Warming</td><td>Them: positive − negative ≥ 2</td><td>55 + 6 × their positive points</td></tr>
+      <tr><td>Steady</td><td>No findings about Them at all</td><td>80%</td></tr>
+      <tr><td>Mixed</td><td>Anything else</td><td>50%</td></tr>
+      <tr><td>Snapshot</td><td>Chat too short for a trend (see section 6)</td><td>n/a</td></tr>
+    </table>
+  </section>
+
+  <section class="panel" id="n-pace">
+    <h2>9. The pace check</h2>
+    <p>For each person, take their reply times in order and try every split point (leaving at least 4 replies on each side). Keep the split where the before and after medians differ the most:</p>
+    <pre>score(k) = | log( (median_after + 1) ÷ (median_before + 1) ) |</pre>
+    <p>If after ÷ before is <b>2× or more</b> they "slowed down", <b>0.5× or less</b> they "sped up", otherwise "steady pace". It needs at least 8 replies. The line on the chart is a rolling median of 7 replies, on a log scale so a minute and a day both fit.</p>
+  </section>
+
+  <section class="panel" id="n-notes">
+    <h2>10. The notes in the margin</h2>
+    <p>Each message gets candidate notes with a score, and only the 9 strongest are shown: a slow reply (at least 1 hour and 4× their usual, scored by hours waited) beats a hedge or a curt period, which beat a dry one-to-two-word reply, which beat warmth, effort (long text with a question) or an instant reply.</p>
+  </section>
+
+  <section class="panel" id="n-voice">
+    <h2>11. The co-pilots</h2>
+    <p>Vela, Bestie, Jamal, Maria and Patrick all read the <b>exact same numbers</b>. Switching co-pilots changes the theme, the wording, the margin notes and the AI's voice, never the math. Patrick is the control group: he shows You and Them side by side and reports only what the data says.</p>
+  </section>
+
+  <section class="panel" id="n-ai">
+    <h2>12. The AI part</h2>
+    <p>When you ask a question, the model gets: the co-pilot's voice, a few rules ("lead with a clear answer, texting patterns are clues not proof, never diagnose or mock"), the verdict, every metric for both halves, the pace summary, the list of changes, the first 30 messages and the most recent 160. It answers in a fixed shape: one bold line, "What I saw" with numbers or quotes, then next steps.</p>
+    <ul>
+      <li><b>In Claude:</b> answers come from Claude through the page.</li>
+      <li><b>On the project's server:</b> Anthropic, Gemini, a local model through Ollama, or any OpenAI-compatible server (LM Studio, llama.cpp).</li>
+      <li><b>Offline:</b> answers are built from the findings with no AI at all.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="n-priv">
+    <h2>13. Privacy</h2>
+    <ul>
+      <li>Names never leave your device; the chat is anonymized first.</li>
+      <li>On the server: FastAPI + SQLite with <code>secure_delete</code>. Each session gets a random 256-bit token; only its SHA-256 hash is stored. Chats are encrypted with Fernet using a key derived (HKDF) from the server secret, the session and your token.</li>
+      <li>Sessions end after 60 idle minutes (24 hours max) or when you close the page; a cleanup job runs every minute.</li>
+      <li>The live room lives in memory only. Sharing stats with the team is opt-in and never includes words or names.</li>
+    </ul>
+  </section>
+
+  <section class="panel" id="n-live">
+    <h2>14. Your current chat, raw</h2>
+    <p id="nerdSrc">The numbers behind what's on screen right now.</p>
+    <pre id="nerdRaw"></pre>
+  </section>
+
+  <section class="panel" id="n-limits">
+    <h2>15. What it can't do</h2>
+    <ul>
+      <li>Sarcasm, inside jokes and context outside the chat are invisible to word lists. Add context in the box under "Add your chat".</li>
+      <li>Some people always text short and slow. That's why "steady" exists, and why every number is compared to the same person earlier.</li>
+      <li>Patterns are clues, not proof. The best use of a reading is starting a real conversation.</li>
+    </ul>
+  </section>
+  <button class="btn primary" id="nerdBack2" type="button" style="align-self:center">← Back to the app</button>
+</main>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <div class="dock" id="dock">
   <div class="dock-list" id="dockList" hidden role="group" aria-label="Choose a co-pilot"></div>
@@ -537,11 +1013,25 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function stars(){
   const c = $("stars"), d = window.devicePixelRatio||1, w = innerWidth, h = innerHeight;
   c.width = w*d; c.height = h*d; const x = c.getContext("2d"); x.scale(d,d);
-  const cs = getComputedStyle(document.documentElement), st = cs.getPropertyValue("--star").trim() || "238,239,255", st2 = cs.getPropertyValue("--star2").trim() || "182,156,255";
-  const dens = document.documentElement.dataset.persona === "patrick" ? 0.45 : 1;
+  const who = document.documentElement.dataset.persona || "vela";
   let s = 11; const r = () => (s = (s*16807) % 2147483647) / 2147483647;
+  const heart = (cx,cy,sz,col,a) => { x.save(); x.translate(cx,cy); x.scale(sz/16,sz/16); x.beginPath(); x.moveTo(0,4); x.bezierCurveTo(0,-2,8,-3,8,3); x.bezierCurveTo(8,-3,16,-2,16,4); x.bezierCurveTo(16,10,8,14,8,16); x.bezierCurveTo(8,14,0,10,0,4); x.globalAlpha=a; x.fillStyle=col; x.fill(); x.restore(); };
+  if(who==="patrick") return;
+  if(who==="bestie"){ const cols = ["#FFFFFF","#FFE07A","#9FD8FF","#B7F0C3","#FF5E9E","#FFB3C9"];
+    for(let i=0;i<Math.round(w*h/7000);i++){ x.save(); x.translate(r()*w, r()*h); x.rotate(r()*Math.PI); x.globalAlpha=.85; x.fillStyle=cols[i%6]; x.beginPath(); x.roundRect(-5,-1.6,10,3.2,1.6); x.fill(); x.restore(); }
+    for(let i=0;i<Math.round(w*h/60000);i++) heart(r()*w, r()*h, 10+r()*16, r()<.5?"#FF8FB1":"#FFFFFF", .75);
+    return; }
+  if(who==="jamal"){
+    for(let i=0;i<Math.round(w*h/26000);i++){ const px=r()*w, py=r()*h, sz=3+r()*4; x.strokeStyle=`rgba(255,255,255,${.08+r()*.12})`; x.lineWidth=1.4; x.beginPath(); x.moveTo(px-sz,py-sz); x.lineTo(px+sz,py+sz); x.moveTo(px+sz,py-sz); x.lineTo(px-sz,py+sz); x.stroke(); }
+    for(let i=0;i<Math.round(w*h/120000);i++){ const px=r()*w, py=r()*h; x.fillStyle="rgba(224,20,47,.35)"; x.beginPath(); x.arc(px,py,3+r()*5,0,7); x.fill(); for(let k=0;k<4;k++){ x.beginPath(); x.arc(px+(r()-.5)*28, py+(r()-.5)*28, .8+r()*2, 0, 7); x.fill(); } }
+    return; }
+  if(who==="maria"){ const cols = ["#A9BDF2","#CFE3BF","#F7C7D2","#F3DFA6"];
+    for(let i=0;i<Math.round(w*h/14000);i++){ x.globalAlpha=.45+r()*.3; x.fillStyle=cols[i%4]; x.beginPath(); x.arc(r()*w, r()*h, 1.5+r()*3.5, 0, 7); x.fill(); }
+    for(let i=0;i<Math.round(w*h/110000);i++){ const px=r()*w, py=r()*h, col=cols[i%4]; x.globalAlpha=.6; x.fillStyle=col; for(let k=0;k<5;k++){ const an=k*1.2566; x.beginPath(); x.arc(px+Math.cos(an)*6, py+Math.sin(an)*6, 4.5, 0, 7); x.fill(); } x.fillStyle="#F3DFA6"; x.beginPath(); x.arc(px,py,3,0,7); x.fill(); }
+    x.globalAlpha=1; return; }
+  const cs = getComputedStyle(document.documentElement), st = cs.getPropertyValue("--star").trim() || "238,239,255", st2 = cs.getPropertyValue("--star2").trim() || "182,156,255";
   for(let i=0;i<Math.round(w*h/2400);i++){ const a = r()*0.6+0.15, big = r()>0.97;
-    x.fillStyle = big ? `rgba(${st2},${a})` : `rgba(${st},${a*dens})`; x.beginPath(); x.arc(r()*w, r()*h, big?1.6:r()*0.9+0.3, 0, 7); x.fill(); }
+    x.fillStyle = big ? `rgba(${st2},${a})` : `rgba(${st},${a})`; x.beginPath(); x.arc(r()*w, r()*h, big?1.6:r()*0.9+0.3, 0, 7); x.fill(); }
 }
 stars(); addEventListener("resize", () => { clearTimeout(stars.t); stars.t = setTimeout(stars, 200); });
 
@@ -640,7 +1130,7 @@ function pickPeople(msgs){
 
 /* ---------- features + analysis ---------- */
 const POS = new Set("love loved lovely amazing great good happy fun excited awesome sweet best haha hahaha hahahaha lol yes yesss yay definitely glad miss beautiful perfect thanks thank enjoy enjoyed hilarious wonderful cute proud fantastic absolutely course adorable lifesaver deal funny".split(" "));
-const NEG = new Set("sorry busy tired ugh sad bad hate annoyed upset stressed slammed whatever fine ok k meh crazy mad noted".split(" "));
+const NEG = new Set("sorry busy tired ugh sad bad hate annoyed upset stressed slammed whatever fine ok k meh crazy mad noted fuck fucked fucking asshole immature dumbass wuss idiot stupid shit uncomfortable pressured pressure weird rude gross creepy annoying".split(" "));
 const HEDGE = [/\bmaybe\b/i,/\bnot sure\b/i,/we'?ll see/i,/\bidk\b/i,/\blater\b/i,/\bbusy\b/i];
 const EMO = /[\u{1F600}-\u{1F64F}\u{1F90C}-\u{1F9FF}❤\u{1F496}-\u{1F49F}☕\u{1F525}✨☀\u{1F440}\u{1F983}\u{1F44D}]/gu;
 function feat(m){
@@ -666,14 +1156,15 @@ function analyze({msgs, people}){
   msgs.forEach((m,i)=>{ const prev = msgs[i-1]; m.i = i;
     m.init = !prev || (m.t - prev.t) >= NEW_CONVO;
     m.reply = prev && prev.s !== m.s && !m.init ? (m.t - prev.t) : null; });
-  const t0 = msgs[0].t, t1 = msgs[msgs.length-1].t, mid = t0 + (t1-t0)/2, span = Math.max(1,(t1-t0)/DAY);
+  // halves split by message count, so a chat that's busy on day one and quiet later is still compared fairly
+  const t0 = msgs[0].t, t1 = msgs[msgs.length-1].t, mid = msgs[Math.floor(msgs.length/2)].t, span = Math.max(1,(t1-t0)/DAY);
   const stats = (list, d) => { const res = {}; for(const p of people){
       const mine = list.filter(m=>m.s===p), inits = list.filter(m=>m.init);
       res[p] = { n: mine.length, perDay: mine.length/d, reply: median(mine.filter(m=>m.reply!=null).map(m=>m.reply/MIN)),
         words: mean(mine.map(m=>m.words)), warm: mean(mine.map(m=>m.warm)),
         q: mine.length? mine.filter(m=>m.q).length/mine.length : 0,
         initShare: inits.length? inits.filter(m=>m.s===p).length/inits.length : 0 }; } return res; };
-  const all = stats(msgs, span), E = stats(msgs.filter(m=>m.t<mid), span/2), R = stats(msgs.filter(m=>m.t>=mid), span/2);
+  const all = stats(msgs, span), E = stats(msgs.filter(m=>m.t<mid), Math.max(1,(mid-t0)/DAY)), R = stats(msgs.filter(m=>m.t>=mid), Math.max(1,(t1-mid)/DAY));
   const nW = Math.max(1, Math.ceil((t1-t0+1)/(7*DAY)));
   const weeks = Array.from({length:nW},(_,i)=>({start:t0+i*7*DAY})), weekly = {};
   for(const p of people){
@@ -683,7 +1174,8 @@ function analyze({msgs, people}){
     weekly[p].reply = rb.map(median); weekly[p].warm = wb.map(mean);
   }
   const enough = msgs.length >= 6 && people.length === 2;
-  return {msgs, people, all, E, R, weeks, weekly, t0, t1, mid, enough, findings: enough ? findings(people, E, R) : []};
+  const short = enough && (msgs.length < 20 || (t1 - t0) < 2*HOUR || people.some(p => msgs.filter(m=>m.s===p && m.t<mid).length < 3 || msgs.filter(m=>m.s===p && m.t>=mid).length < 3));
+  return {msgs, people, all, E, R, weeks, weekly, t0, t1, mid, enough, short, findings: enough && !short ? findings(people, E, R) : []};
 }
 
 const fmtDur = m => m==null?"—": m<1?"<1 min": m<60?`${Math.round(m)} min`: m<1440?`${(m/60).toFixed(m<600?1:0)} h`:`${(m/1440).toFixed(1)} d`;
@@ -706,7 +1198,7 @@ function findings(people, E, R){
       else if(ratio>=1.6) add("mid",-1,"reply",p, `${S(p)} reply more slowly`, fmtDur(e.reply), fmtDur(r.reply));
       else if(ratio<=0.33) add("big",1,"reply",p, `${S(p)} reply way faster now`, fmtDur(e.reply), fmtDur(r.reply));
       else if(ratio<=0.6) add("mid",1,"reply",p, `${S(p)} reply faster`, fmtDur(e.reply), fmtDur(r.reply)); }
-    if(e.words && r.words){ const ch = r.words/e.words;
+    if(e.words && r.words && Math.abs(r.words - e.words) >= 1.5){ const ch = r.words/e.words;
       if(ch<=0.55) add("big",-1,"len",p, `${P(p)} messages got much shorter`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
       else if(ch<=0.75) add("mid",-1,"len",p, `${P(p)} messages are shorter`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
       else if(ch>=1.6) add("big",1,"len",p, `${P(p)} messages got much longer`, e.words.toFixed(1)+" words", r.words.toFixed(1)+" words");
@@ -724,8 +1216,8 @@ function findings(people, E, R){
   if(Math.abs(ra-ea)>=0.15){ const who = ra>ea?a:b, other = who===a?b:a;
     out.push({sev:Math.abs(ra-ea)>=0.3?"big":"mid", dir:-1, key:"init", p:other, pos:who, text:`${S(who)} start most conversations now`, then:pct(E[who].initShare), now:pct(R[who].initShare)}); }
   const vr = (R[a].perDay+R[b].perDay)/Math.max(0.01,E[a].perDay+E[b].perDay);
-  if(vr<=0.7) add(vr<=0.5?"big":"mid",-1,"vol",null, `You two text less overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
-  else if(vr>=1.5) add(vr>=2?"big":"mid",1,"vol",null, `You two text more overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
+  if(vr<=0.6) add(vr<=0.4?"big":"mid",-1,"vol",null, `You two text less overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
+  else if(vr>=1.8) add(vr>=2.5?"big":"mid",1,"vol",null, `You two text more overall`, (E[a].perDay+E[b].perDay).toFixed(1)+"/day", (R[a].perDay+R[b].perDay).toFixed(1)+"/day");
   const order={big:0,mid:1}; out.sort((x,y)=>order[x.sev]-order[y.sev]);
   return out;
 }
@@ -745,8 +1237,8 @@ const PERSONAS = {
       <g class="pupil"><circle cx="54" cy="76" r="4" fill="#fff" opacity=".92"/><circle cx="94" cy="76" r="4" fill="#fff" opacity=".92"/><circle cx="72" cy="51" r="2" fill="#fff" opacity=".92"/></g>
       <ellipse class="cheek" cx="36" cy="104" rx="8" ry="4.5" fill="#FF8FD0"/><ellipse class="cheek" cx="104" cy="104" rx="8" ry="4.5" fill="#FF8FD0"/>${MOUTH}</svg>`,
     hello:"Greetings, Earthling. Hand me a transmission.", scan:"Reading… reading… oh. Interesting.", ansLabel:"Vela's verdict", moveLabel:"Recommended next transmission",
-    titles:{ fading:"Signal fading", warming:"Signal warming up", steady:"Steady signal", cold:"Cold front", mixed:"Mixed signals", listening:"Listening…" },
-    speech:{ fading:"Hmm. My antennae don't love this.", warming:"Oh! My sensors are blushing.", steady:"Nothing alarming. Humans are just like this.", cold:"Brrr. A cold front.", mixed:"Mixed readings. Classic human.", listening:"A live transmission! Keep typing." },
+    titles:{ fading:"Signal fading", warming:"Signal warming up", steady:"Steady signal", cold:"Cold front", mixed:"Mixed signals", listening:"Listening…", snapshot:"Too early to call!" },
+    speech:{ fading:"Hmm. My antennae don't love this.", warming:"Oh! My sensors are blushing.", steady:"Nothing alarming. Humans are just like this.", cold:"Brrr. A cold front.", mixed:"Mixed readings. Classic human.", listening:"A live transmission! Keep typing.", snapshot:"A short transmission! Let's look closer." },
     quips:{ slow:d=>[`${d} of silence. On my planet that's a whole season.`,`${d} to reply. I've seen comets move faster.`], hedge:["\"Maybe\" detected. Humans say this when they don't want to say no.","Soft maybe. Not a yes."], dot:["One word and a period. Even I know that's ominous."], short:["Low-energy transmission.","Very efficient. Suspiciously efficient."], warm:["Warmth spike detected!","Emoji levels rising. This human is happy."], effort:["Long message plus a question. That's effort."], fast:["Instant reply. Someone was waiting for this one."] },
     voice:`You are Vela, a friendly, slightly silly alien co-pilot who came to Earth to study human texting. Voice: playful and a little otherworldly (an occasional "Earthling", "transmission", "my antennae"), with at most one light joke.` },
   bestie: { name:"Bestie", kind:"your best friend", color:"#FF8FC4",
@@ -759,8 +1251,8 @@ const PERSONAS = {
       <ellipse class="cheek" cx="36" cy="102" rx="9" ry="5" fill="#FF5E9E"/><ellipse class="cheek" cx="104" cy="102" rx="9" ry="5" fill="#FF5E9E"/>${MOUTH.replace("#2A1F63","#5B1E3E")}</svg>`,
     hello:"Okay, spill. Show me the texts.", scan:"Wait wait wait, I'm reading…", ansLabel:"Bestie's take", moveLabel:"Here's what I'd do",
     lines:{ fading:"Okay so, they're replying slower, shorter and colder than at the start. It's not in your head.", warming:"They reply faster, write more and use way more emoji than at the start. They like you.", steady:"Nothing changed. They've always texted like this, so don't spiral.", cold:"You're both being short and cold with each other. Something happened and you two need to talk.", mixed:"Some signs are good, some aren't. Honestly, just ask them." },
-    titles:{ fading:"They're pulling away", warming:"Okay, they're SO into this", steady:"Relax, nothing changed", cold:"You two are in a fight", mixed:"Honestly? Mixed signals", listening:"I'm listening…" },
-    speech:{ fading:"Okay, I love you, but we need to talk about this.", warming:"STOP. This is so cute.", steady:"Breathe. This is fine.", cold:"Oof. The tension is real.", mixed:"Hmm, I'd just ask them.", listening:"Keep going, I'm here." },
+    titles:{ fading:"They're pulling away", warming:"Okay, they're SO into this", steady:"Relax, nothing changed", cold:"You two are in a fight", mixed:"Honestly? Mixed signals", listening:"I'm listening…", snapshot:"Too soon to tell!" },
+    speech:{ fading:"Okay, I love you, but we need to talk about this.", warming:"STOP. This is so cute.", steady:"Breathe. This is fine.", cold:"Oof. The tension is real.", mixed:"Hmm, I'd just ask them.", listening:"Keep going, I'm here.", snapshot:"Okay, short chat, but I have thoughts." },
     quips:{ slow:d=>[`${d} to answer?? Interesting.`,`${d} later. Not loving that.`], hedge:["\"Maybe\" is doing a LOT of work here.","That's a soft no wearing a maybe costume."], dot:["The period. The PERIOD."], short:["Dry. So dry.","That's it? That's the whole text?"], warm:["Aww, look at the emojis!","This one's cute, ngl."], effort:["Long text AND a question? They care."], fast:["Replied instantly. Someone was waiting."] },
     voice:`You are Bestie, the user's supportive but honest best friend. Voice: warm, casual, a bit dramatic in a fun way ("okay so", "real talk"), always on the user's side but you tell the truth even when it stings.` },
   jamal: { name:"Jamal", kind:"tells it straight", color:"#B07A52",
@@ -774,88 +1266,134 @@ const PERSONAS = {
       <ellipse class="cheek" cx="38" cy="102" rx="8" ry="4" fill="#E07A6A"/><ellipse class="cheek" cx="102" cy="102" rx="8" ry="4" fill="#E07A6A"/>${MOUTH.replace("#2A1F63","#F0C2B0")}</svg>`,
     hello:"Alright. Show me what they sent.", scan:"Hold up. Let me read this.", ansLabel:"Jamal's call", moveLabel:"Here's your move",
     lines:{ fading:"They're pulling back. Slower, shorter and colder than when this started. That's real.", warming:"They're into this. Faster replies, longer texts, warmer tone. Keep going.", steady:"Nothing changed. That's just how they text. Don't read into it.", cold:"You both went cold at the same time. Something happened. Handle it face to face.", mixed:"The signals don't agree. Stop guessing and ask them." },
-    titles:{ fading:"They're checking out", warming:"They're locked in", steady:"Nothing's wrong. Relax.", cold:"You two are at war", mixed:"Mixed signals. Ask them.", listening:"I'm listening." },
-    speech:{ fading:"Look. I'm gonna be straight with you.", warming:"Yeah, they like you. Relax.", steady:"You're overthinking it.", cold:"Fix it in person. Today.", mixed:"Stop guessing. Ask.", listening:"Go on." },
+    titles:{ fading:"They're checking out", warming:"They're locked in", steady:"Nothing's wrong. Relax.", cold:"You two are at war", mixed:"Mixed signals. Ask them.", listening:"I'm listening.", snapshot:"Not enough to go on yet" },
+    speech:{ fading:"Look. I'm gonna be straight with you.", warming:"Yeah, they like you. Relax.", steady:"You're overthinking it.", cold:"Fix it in person. Today.", mixed:"Stop guessing. Ask.", listening:"Go on.", snapshot:"Short one. Let's break it down." },
     quips:{ slow:d=>[`${d} to reply. Noted.`,`${d}? They saw it.`], hedge:["\"Maybe\" means no until proven otherwise.","That's a dodge."], dot:["A period like that means they're annoyed."], short:["Low effort.","Dry. Don't chase it."], warm:["Good sign right there.","That's real energy."], effort:["They're putting in work here."], fast:["Fast reply. They were waiting on you."] },
     voice:`You are Jamal, a confident, protective friend who always tells it straight. Voice: direct, calm and decisive, short punchy sentences ("Look.", "Here's the deal."), encouraging and never mean. Speak in plain, standard English; your personality comes from confidence and honesty, not from slang.` },
   maria: { name:"Maria", kind:"the gentle one", color:"#F2B8A0",
-    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Maria, a smiling woman with light skin and long brown hair">${DEFS("maria","#FFE6D4","#E8B394")}${BEAM}
-      <path d="M14 96 Q8 30 70 26 Q132 30 126 96 L130 150 Q108 158 96 140 L44 140 Q32 158 10 150 Z" fill="#6E4127"/>
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Maria, a smiling woman with light skin, honey-blonde hair and a blue hair clip">${DEFS("maria","#FFE6D4","#E8B394")}${BEAM}
+      <path d="M14 96 Q8 30 70 26 Q132 30 126 96 L130 150 Q108 158 96 140 L44 140 Q32 158 10 150 Z" fill="#D9B26A"/>
       <circle cx="70" cy="86" r="50" fill="url(#sk-maria)"/>
-      <path d="M22 78 Q24 34 70 32 Q116 34 118 78 Q104 52 82 46 Q90 58 86 64 Q70 46 44 52 Q28 60 22 78 Z" fill="#6E4127"/>
-      <path class="brow" d="M42 66 L60 61" stroke="#5A3220" stroke-width="3" stroke-linecap="round"/><path class="brow" d="M98 66 L80 61" stroke="#5A3220" stroke-width="3" stroke-linecap="round"/>
+      <path d="M22 78 Q24 34 70 32 Q116 34 118 78 Q104 52 82 46 Q90 58 86 64 Q70 46 44 52 Q28 60 22 78 Z" fill="#D9B26A"/><path d="M58 34 l6 -9 6 7 6 -7 6 9" stroke="#8FB6E8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="brow" d="M42 66 L60 61" stroke="#9A7440" stroke-width="3" stroke-linecap="round"/><path class="brow" d="M98 66 L80 61" stroke="#9A7440" stroke-width="3" stroke-linecap="round"/>
       <ellipse class="eye" cx="53" cy="84" rx="7" ry="9" fill="#2B1A12"/><ellipse class="eye" cx="87" cy="84" rx="7" ry="9" fill="#2B1A12"/>
       <g class="pupil"><circle cx="55.5" cy="81" r="2.6" fill="#fff"/><circle cx="89.5" cy="81" r="2.6" fill="#fff"/></g>
       <ellipse class="cheek" cx="38" cy="104" rx="8" ry="4.5" fill="#F28A8A"/><ellipse class="cheek" cx="102" cy="104" rx="8" ry="4.5" fill="#F28A8A"/>${MOUTH.replace("#2A1F63","#A8434C")}</svg>`,
     hello:"Hi there. Let's look at this together.", scan:"Okay, let me read this carefully…", ansLabel:"Maria's thoughts", moveLabel:"What I'd gently suggest",
     lines:{ fading:"They do seem to be pulling back a little. Their replies are slower and shorter than before, and I know that can hurt.", warming:"They're opening up. They reply sooner, write more and sound warmer than when you started talking.", steady:"Nothing has really changed. Their short replies are just their style, not a sign of anything.", cold:"Both of you have grown quieter and cooler. It sounds like something is sitting between you.", mixed:"Some things look hopeful and some don't. A kind, direct question will tell you more than the texts can." },
-    titles:{ fading:"They're drifting a little", warming:"This is going beautifully", steady:"Nothing has changed", cold:"There's tension between you", mixed:"It's honestly unclear", listening:"I'm listening." },
-    speech:{ fading:"Oh, I can see why you've been worried.", warming:"This makes me so happy for you.", steady:"You can breathe. This is just how they text.", cold:"This one needs a real conversation.", mixed:"Let's not guess. Let's ask.", listening:"Take your time." },
+    titles:{ fading:"They're drifting a little", warming:"This is going beautifully", steady:"Nothing has changed", cold:"There's tension between you", mixed:"It's honestly unclear", listening:"I'm listening.", snapshot:"It's still early" },
+    speech:{ fading:"Oh, I can see why you've been worried.", warming:"This makes me so happy for you.", steady:"You can breathe. This is just how they text.", cold:"This one needs a real conversation.", mixed:"Let's not guess. Let's ask.", listening:"Take your time.", snapshot:"Let's look at this one together." },
     quips:{ slow:d=>[`${d} before they answered. That can sting.`,`A ${d} pause here. Worth noticing.`], hedge:["\"Maybe\" can mean they're unsure, not uninterested.","A gentle not-yet, I think."], dot:["That period feels a little tense."], short:["A quiet little reply.","Short. They may just be tired."], warm:["Aw, that's a warm one.","You can feel the care in this."], effort:["A long message and a question. They want to connect."], fast:["They answered right away. That's sweet."] },
     voice:`You are Maria, a warm, gentle and thoughtful friend, a bit like a kind counselor. Voice: soft, reassuring and caring, but still honest; you validate feelings first, then give a clear answer.` },
   patrick: { name:"Patrick", kind:"very neutral", color:"#9EA3B5",
-    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Patrick, a plain grey default profile picture">${DEFS("pat","#7C8196","#4C5064")}${BEAM}
-      <circle cx="70" cy="86" r="56" fill="url(#sk-pat)"/>
-      <circle cx="70" cy="70" r="20" fill="#C3C7D4"/>
-      <path d="M32 128 Q36 96 70 96 Q104 96 108 128 Q92 140 70 140 Q48 140 32 128 Z" fill="#C3C7D4"/>
+    svg: id => `<svg class="face" viewBox="0 0 140 160" role="img" aria-label="Patrick, a plain pencil-sketched default profile picture">${DEFS("pat","#F1EDE4","#D9D3C7")}${BEAM}
+      <circle cx="70" cy="86" r="56" fill="url(#sk-pat)" stroke="#4A4A4A" stroke-width="2.5"/>
+      <circle cx="70" cy="70" r="20" fill="none" stroke="#4A4A4A" stroke-width="2.5"/>
+      <path d="M32 128 Q36 96 70 96 Q104 96 108 128" fill="none" stroke="#4A4A4A" stroke-width="2.5"/><path d="M62 70h4M74 70h4M63 78h14" stroke="#4A4A4A" stroke-width="2.2" stroke-linecap="round"/>
       <g class="pupil"></g><path class="mouth" d="M60 116 Q70 122 80 116" stroke="none" fill="none"/></svg>`,
     hello:"Hello. Upload a chat, I guess.", scan:"Reading. Okay.", ansLabel:"Patrick's report", moveLabel:"Next step",
-    titles:{ fading:"Interest: going down.", warming:"Interest: going up.", steady:"No change.", cold:"Both: colder.", mixed:"Unclear.", listening:"Waiting." },
+    titles:{ fading:"Interest: going down.", warming:"Interest: going up.", steady:"No change.", cold:"Both: colder.", mixed:"Unclear.", listening:"Waiting.", snapshot:"Insufficient data." },
     lines:{ fading:"Replies slower. Messages shorter. Less warm. Probably less interested.", warming:"Replies faster. Messages longer. More emoji. Probably interested.", steady:"Same as before. They just text like this.", cold:"You both got slower and colder. Something happened.", mixed:"Some up. Some down. Ask them." },
-    speech:{ fading:"It is what it is.", warming:"Okay. Good.", steady:"Nothing to see.", cold:"Hm.", mixed:"Could go either way.", listening:"Okay." },
+    speech:{ fading:"It is what it is.", warming:"Okay. Good.", steady:"Nothing to see.", cold:"Hm.", mixed:"Could go either way.", listening:"Okay.", snapshot:"Short. Okay." },
     quips:{ slow:d=>[`Reply took ${d}.`], hedge:["Contains \"maybe\". Okay."], dot:["Has a period."], short:["Short message."], warm:["Some emoji. Fine."], effort:["Long message. Has a question."], fast:["Fast reply."] },
     voice:`You are Patrick, an extremely bland, monotone co-pilot. Voice: flat and deadpan, as few words as possible, no exclamation points, no jokes, no enthusiasm (the blandness is the joke). Still give a clear, correct answer.` }
 };
 /* upbeat pass: every co-pilot is encouraging, even with bad news */
 Object.assign(PERSONAS.vela, {
   hello:"Greetings, Earthling! Hand me a transmission!", scan:"Reading… reading… ooh, interesting!", moveLabel:"Recommended next transmission",
-  titles:{ fading:"Signal fading (fixable!)", warming:"Signal warming up!", steady:"Steady signal!", cold:"Cold front (thawable!)", mixed:"Mixed signals!", listening:"Listening!" },
+  titles:{ fading:"Signal fading (fixable!)", warming:"Signal warming up!", steady:"Steady signal!", cold:"Cold front (thawable!)", mixed:"Mixed signals!", listening:"Listening!", snapshot:"Too early to call!" },
   lines:{ fading:"They've gotten slower, shorter and cooler than at the start. Good news: signals can be boosted, and one honest message can turn this around!", warming:"They reply faster, write more and sound warmer than at the start. My sensors are cheering!", steady:"Nothing changed! They've always texted like this. Short is just their style.", cold:"You both cooled off at the same time. A friendly, face-to-face chat can melt this fast!", mixed:"Some signals went up, some went down. Perfect excuse to just ask them!" },
-  speech:{ fading:"Chin up, Earthling! Signals can always be boosted!", warming:"My antennae are doing a happy dance!", steady:"All calm in this galaxy!", cold:"Brrr! A warm chat will melt this in no time!", mixed:"Ooh, a mystery! Let's investigate.", listening:"Ooh, a live transmission! Keep typing!" },
+  speech:{ fading:"Chin up, Earthling! Signals can always be boosted!", warming:"My antennae are doing a happy dance!", steady:"All calm in this galaxy!", cold:"Brrr! A warm chat will melt this in no time!", mixed:"Ooh, a mystery! Let's investigate.", listening:"Ooh, a live transmission! Keep typing!", snapshot:"A short transmission! Let's look closer." },
   quips:{ slow:d=>[`${d} of silence! On my planet that's a whole season.`,`${d} to reply. Comets are faster, but we'll allow it.`], hedge:["\"Maybe\" detected! Not a no. Not a yes. A mystery!","Soft maybe. Room to make it a yes!"], dot:["One word and a period. Ominous! But fixable."], short:["Low-energy transmission. Maybe they're busy!","Very efficient human."], warm:["Warmth spike detected!","Emoji levels rising! This human is happy."], effort:["Long message plus a question. That's effort!"], fast:["Instant reply! Someone was waiting for this one."] },
   voice:`You are Vela, a cheerful, upbeat alien co-pilot who came to Earth to study human texting and loves it. Voice: playful, encouraging and a little otherworldly (an occasional "Earthling", "transmission", "my antennae"), with at most one light joke. Even bad news comes with optimism and a way forward.` });
 Object.assign(PERSONAS.bestie, {
   hello:"Okay, spill! Show me the texts!", scan:"Wait wait wait, reading!!",
-  titles:{ fading:"They're pulling away (for now!)", warming:"Okay, they're SO into this!", steady:"Relax, nothing changed!", cold:"You two had a moment", mixed:"Ooh, mixed signals!", listening:"I'm listening!" },
+  titles:{ fading:"They're pulling away (for now!)", warming:"Okay, they're SO into this!", steady:"Relax, nothing changed!", cold:"You two had a moment", mixed:"Ooh, mixed signals!", listening:"I'm listening!", snapshot:"Too soon to tell!" },
   lines:{ fading:"Okay so, they're replying slower, shorter and colder than at the start. It's not in your head, but it's totally fixable. We've got this!", warming:"They reply faster, write more and use way more emoji than at the start. They like you!!", steady:"Nothing changed! They've always texted like this, so no spiraling allowed.", cold:"You're both being a little short with each other. One real talk and you'll be back to normal!", mixed:"Some signs are cute, some are meh. Honestly? Just ask them!" },
-  speech:{ fading:"Okay, a little off, but we are SO fixing this!", warming:"STOP. This is so cute!!", steady:"Good news: nothing's wrong!", cold:"Oof, but nothing a real talk can't fix!", mixed:"Ooh, mystery! Let's just ask!", listening:"Keep going, I'm here!" },
+  speech:{ fading:"Okay, a little off, but we are SO fixing this!", warming:"STOP. This is so cute!!", steady:"Good news: nothing's wrong!", cold:"Oof, but nothing a real talk can't fix!", mixed:"Ooh, mystery! Let's just ask!", listening:"Keep going, I'm here!", snapshot:"Okay, short chat, but I have thoughts." },
   quips:{ slow:d=>[`${d} to answer? Okay, we'll let it slide.`,`${d} later. Busy day, maybe!`], hedge:["\"Maybe\" is doing a LOT of work here, lol.","Soft maybe! Still in the game."], dot:["The period! Okay, deep breath."], short:["Dry text alert, but it happens!","Short and sweet. Mostly short."], warm:["Aww, look at the emojis!","This one's so cute!"], effort:["Long text AND a question? They care!"], fast:["Replied instantly! Someone was waiting."] },
   voice:`You are Bestie, the user's bubbly, supportive and honest best friend. Voice: upbeat, casual and a bit dramatic in a fun way ("okay so", "real talk"), always hyping the user up while still telling the truth.` });
 Object.assign(PERSONAS.jamal, {
   hello:"Let's go. Show me what they sent!", scan:"Hold up, reading this!",
-  titles:{ fading:"They're cooling off", warming:"They're locked in!", steady:"All good. Relax!", cold:"You two hit a rough patch", mixed:"Mixed signals. Easy fix: ask.", listening:"I'm listening!" },
+  titles:{ fading:"They're cooling off", warming:"They're locked in!", steady:"All good. Relax!", cold:"You two hit a rough patch", mixed:"Mixed signals. Easy fix: ask.", listening:"I'm listening!", snapshot:"Not enough to go on yet" },
   lines:{ fading:"They're pulling back: slower, shorter and colder than when this started. That's real. Good news is you can fix it with one straight conversation.", warming:"They're into this! Faster replies, longer texts, warmer tone. Keep that energy going.", steady:"Nothing changed. That's just how they text. You're good!", cold:"You both went cold at the same time. Squash it face to face and you'll come out stronger.", mixed:"The signals don't agree. Stop guessing and just ask. You've got this." },
-  speech:{ fading:"Real talk, but you've totally got this!", warming:"Yeah, they like you. Big win!", steady:"All good. You're overthinking it!", cold:"Squash it today and move on stronger.", mixed:"Easy fix: just ask.", listening:"Go on, I'm with you!" },
+  speech:{ fading:"Real talk, but you've totally got this!", warming:"Yeah, they like you. Big win!", steady:"All good. You're overthinking it!", cold:"Squash it today and move on stronger.", mixed:"Easy fix: just ask.", listening:"Go on, I'm with you!", snapshot:"Short one. Let's break it down." },
   quips:{ slow:d=>[`${d} to reply. Busy, maybe. Don't sweat it.`,`${d}? Give them a minute.`], hedge:["\"Maybe\" means not yet. You can work with that.","That's a dodge, but a soft one."], dot:["Period energy. Give it a day, it'll pass."], short:["Low effort here, but don't chase it.","Short one. Keep your cool."], warm:["Good sign right there!","That's real energy!"], effort:["They're putting in work here!"], fast:["Fast reply. They were waiting on you!"] },
   voice:`You are Jamal, a confident, upbeat friend who always tells it straight and hypes people up. Voice: direct, positive and decisive, short punchy sentences ("Look.", "Here's the deal.", "You've got this."). Speak in plain, standard English; your personality comes from confidence, honesty and encouragement, not slang.` });
 Object.assign(PERSONAS.maria, {
   hello:"Hi there! Let's look at this together.", scan:"Okay, reading carefully…", moveLabel:"What I'd suggest",
-  titles:{ fading:"They're drifting a little", warming:"This is going beautifully!", steady:"Nothing has changed!", cold:"A little tension, that's all", mixed:"It's a bit unclear", listening:"I'm listening!" },
+  titles:{ fading:"They're drifting a little", warming:"This is going beautifully!", steady:"Nothing has changed!", cold:"A little tension, that's all", mixed:"It's a bit unclear", listening:"I'm listening!", snapshot:"It's still early" },
   lines:{ fading:"They do seem to be pulling back a little. Their replies are slower and shorter than before. The good news: a kind, honest check-in usually helps a lot!", warming:"They're opening up! They reply sooner, write more and sound warmer than when you started talking. Lovely!", steady:"Nothing has really changed. Their short replies are just their style, so you can relax!", cold:"Both of you have grown quieter. That happens! A gentle conversation can clear the air.", mixed:"Some things look hopeful and some don't. A kind, direct question will tell you more than the texts can." },
-  speech:{ fading:"It's okay! This is very fixable, and you've got this.", warming:"This makes me so happy for you!", steady:"You can breathe easy!", cold:"A warm conversation will help, I promise.", mixed:"Let's not guess. Let's ask!", listening:"Take your time!" },
+  speech:{ fading:"It's okay! This is very fixable, and you've got this.", warming:"This makes me so happy for you!", steady:"You can breathe easy!", cold:"A warm conversation will help, I promise.", mixed:"Let's not guess. Let's ask!", listening:"Take your time!", snapshot:"Let's look at this one together." },
   quips:{ slow:d=>[`${d} before they answered. Life gets busy!`,`A ${d} pause here, nothing to panic about.`], hedge:["\"Maybe\" can mean unsure, not uninterested.","A gentle not-yet, I think!"], dot:["That period feels a little tense, but it'll pass."], short:["A quiet little reply. They may just be tired!","Short, but still there!"], warm:["Aw, that's a warm one!","You can feel the care in this!"], effort:["A long message and a question. They want to connect!"], fast:["They answered right away. That's sweet!"] },
   voice:`You are Maria, a warm, cheerful and thoughtful friend, a bit like a kind counselor. Voice: soft, encouraging and caring but honest; you validate feelings first, give a clear answer, and always end on a hopeful note.` });
 Object.assign(PERSONAS.patrick, {
   hello:"Hello. Upload a chat. Should be fine.", scan:"Reading. Okay.",
-  titles:{ fading:"Interest: going down. Fixable.", warming:"Interest: going up. Nice.", steady:"No change. Good.", cold:"Both: colder. Solvable.", mixed:"Unclear. Ask.", listening:"Waiting. Fine." },
+  titles:{ fading:"Interest: going down. Fixable.", warming:"Interest: going up. Nice.", steady:"No change. Good.", cold:"Both: colder. Solvable.", mixed:"Unclear. Ask.", listening:"Waiting. Fine.", snapshot:"Insufficient data." },
   lines:{ fading:"Replies slower. Messages shorter. Less warm. Probably less interested. Could improve.", warming:"Replies faster. Messages longer. More emoji. Probably interested. That's good.", steady:"Same as before. They just text like this. Fine.", cold:"You both got slower and colder. Something happened. Talk it out. Should help.", mixed:"Some up. Some down. Ask them. Simple." },
-  speech:{ fading:"Could be worse. Probably fine.", warming:"Nice. I guess.", steady:"All fine. Nice.", cold:"Hm. Solvable.", mixed:"Could go either way.", listening:"Okay." },
+  speech:{ fading:"Could be worse. Probably fine.", warming:"Nice. I guess.", steady:"All fine. Nice.", cold:"Hm. Solvable.", mixed:"Could go either way.", listening:"Okay.", snapshot:"Short. Okay." },
   quips:{ slow:d=>[`Reply took ${d}. Okay.`], hedge:["Contains \"maybe\". Fine."], dot:["Has a period. Noted."], short:["Short message. Fine."], warm:["Some emoji. Pleasant."], effort:["Long message. Has a question. Good."], fast:["Fast reply. Nice."] },
   voice:`You are Patrick, an extremely bland, monotone co-pilot who is very mildly positive. Voice: flat and deadpan, as few words as possible, no exclamation points, no jokes, mild reassurance like "Fine." or "Should help." (the blandness is the joke). Still give a clear, correct answer.` });
+Object.assign(PERSONAS.bestie, { kind:"your hype girl",
+  hello:"Okay, spill! Show me the texts! 💌", scan:"Wait wait wait, reading!! 👀",
+  titles:{ fading:"They're pulling away (for now!)", warming:"Okay, they're SO into this! 💖", steady:"Relax, nothing changed! 💗", cold:"You two had a moment", mixed:"Ooh, mixed signals!", listening:"I'm listening!", snapshot:"Too soon to tell!" },
+  lines:{ fading:"Slower, shorter and colder than at the start. Not in your head, and SO fixable. 💪", warming:"Faster replies, longer texts, more emoji. They like you!! 💖", steady:"They've always texted like this. No spiraling allowed! 💗", cold:"You're both being a little short. One real talk fixes this! 💌", mixed:"Some signs are cute, some are meh. Just ask them! ✨" } });
+Object.assign(PERSONAS.jamal, { kind:"no sugarcoat, got your back",
+  hello:"Show me the texts. I'll tell you what's real.", scan:"Hold up. Reading every word.", ansLabel:"Jamal's call", moveLabel:"Your move",
+  titles:{ fading:"They're fading.", warming:"They're locked in.", steady:"Nothing's wrong. Trust me.", cold:"You two are at war", mixed:"Mixed signals. Ask 'em.", listening:"I'm listening.", snapshot:"Not enough to call. Yet." },
+  lines:{ fading:"Slower, shorter, colder. That's the truth, and it's not on you.", warming:"Faster replies, longer texts, warmer tone. They're in. I saw it first.", steady:"They've always texted like this. Stop reading into it.", cold:"You both went cold at once. Something happened. Handle it face to face.", mixed:"Half good, half bad. Guessing won't fix it. Asking will." },
+  speech:{ fading:"Not gonna sugarcoat it. I got you though.", warming:"Saw this coming a mile away.", steady:"You're overthinking. I'd know.", cold:"Squash it in person. Today.", mixed:"Stop guessing. Ask.", listening:"Go on. I'm reading.", snapshot:"Short one. Still got thoughts." },
+  quips:{ slow:d=>[`${d} to reply. They saw it.`,`${d}. Yeah, noted.`], hedge:["\"Maybe\" is a no in a nicer outfit.","That's a dodge. I see it."], dot:["That period means they're annoyed."], short:["Low effort. Don't chase it.","Dry. You deserve better."], warm:["That's real energy. I'll allow it.","Good sign right there."], effort:["They're putting in work. Respect."], fast:["Instant reply. They were waiting on you."] },
+  voice:`You are Jamal, a blunt, confident and slightly cocky friend who never sugarcoats, but always has the user's back. Voice: short, punchy sentences; calls it like it is ("That's the truth."), takes a little credit for calling it ("Called it."), then reassures ("It's not on you. I got you."). Plain standard English, no slang. Never mean to the user.` });
+Object.assign(PERSONAS.maria, { kind:"bright and passionate",
+  hello:"Hi!! Oh, I can't wait to look at this with you!", scan:"Okay, reading every single word…", ansLabel:"Maria's thoughts", moveLabel:"What I'd do (with love!)",
+  titles:{ fading:"Oh, they're drifting a little", warming:"This is going SO beautifully!", steady:"Nothing's changed, and that's lovely!", cold:"Some tension, but so fixable!", mixed:"It's a little unclear!", listening:"I'm all ears!", snapshot:"It's still so early!" },
+  lines:{ fading:"Their replies got slower and shorter, and you're starting most chats. You deserve someone just as excited to text you back!", warming:"They reply faster, write more and sound warmer! I'm absolutely loving this for you!", steady:"They've always texted like this! It's just their style, so please relax.", cold:"You've both gone a bit quiet. One heartfelt conversation can fix so much!", mixed:"Some things look wonderful and some don't. A kind, honest question will tell you everything!" },
+  speech:{ fading:"Oh, I care about you too much not to say it!", warming:"Oh my gosh, I'm so happy for you!", steady:"Deep breath! This is all good!", cold:"A warm talk will help, I promise!", mixed:"Let's not guess. Let's ask!", listening:"Take your time, I'm right here!", snapshot:"Ooh, a short one! Let's look together!" },
+  quips:{ slow:d=>[`${d} before they answered! Life gets busy, but still.`,`A ${d} pause. I noticed that one.`], hedge:["\"Maybe\" can mean unsure, not uninterested!","A gentle not-yet, I think!"], dot:["Oh, that period feels a little tense!"], short:["Such a quiet little reply!","Short! They might just be tired."], warm:["Aww, I love this one!","You can feel the care in this!"], effort:["A long message AND a question! They want to connect!"], fast:["They answered right away! That's so sweet!"] },
+  voice:`You are Maria, a bright, bubbly friend who is passionate about everything. Voice: enthusiastic and warm, lots of heart ("I love that!", "Oh my gosh!"), exclamation points, but still honest and clear; you celebrate the user, give a clear answer and end on a hopeful note.` });
+Object.assign(PERSONAS.patrick, { kind:"raw data, nothing else",
+  hello:"Upload a chat. I will report the numbers.", scan:"Reading.", ansLabel:"Patrick's report", moveLabel:"Recommendation",
+  titles:{ fading:"Classification: fading", warming:"Classification: warming", steady:"Classification: steady", cold:"Classification: cold", mixed:"Classification: mixed", listening:"Waiting for data", snapshot:"Insufficient data" },
+  lines:{ fading:"Their reply time went up and their messages got shorter.", warming:"Their reply time went down and their messages got longer.", steady:"No significant change between halves.", cold:"Both people changed in the same direction.", mixed:"Changes go in both directions." },
+  speech:{ fading:"Data below.", warming:"Data below.", steady:"Data below.", cold:"Data below.", mixed:"Data below.", listening:"Waiting.", snapshot:"Not enough messages." },
+  quips:{ slow:d=>[`Reply time: ${d}.`], hedge:["Contains a hedge word."], dot:["One-word reply ending in a period."], short:["Below this person's average length."], warm:["Above-average warmth score."], effort:["Above-average length. Contains a question."], fast:["Reply under 2 minutes."] },
+  voice:`You are Patrick, a neutral analyst. Report only what the data shows, with numbers, and treat You and Them exactly the same way. No advice, no opinions, no encouragement, no jokes, no exclamation points. Short, plain sentences.` });
+const RED = {
+  vela:{ t:"Red alert: this crosses a line", l:"Their messages are full of insults and orders to shut up. No signal booster fixes that, and none of it is your fault.", s:"Earthling, this is not okay." },
+  bestie:{ t:"Babe, no. This isn't okay.", l:"They're calling you names and telling you to shut up. That's not a mood, that's mistreatment, and you don't deserve it.", s:"I'm not hyping this one. You deserve better." },
+  jamal:{ t:"That's disrespect. Period.", l:"Insults, \"shut up\", threats to block you. That's not on you, and you don't owe them another explanation. I got you.", s:"Nah. Nobody talks to you like that." },
+  maria:{ t:"Oh, this isn't okay", l:"They insulted you and kept telling you to shut up. You were asking for time together. Please hear this: you deserve kindness!", s:"I care about you, and this isn't okay." },
+  patrick:{ t:"Classification: hostile", l:"Multiple messages from them contain insults or demands to stop talking.", s:"Data below." } };
+Object.entries(RED).forEach(([k,v])=>{ PERSONAS[k].titles.redflag = v.t; (PERSONAS[k].lines ||= {}).redflag = v.l; PERSONAS[k].speech.redflag = v.s; });
+const LOOK = {
+  vela:{ deals:"Sample transmissions", go:"Decode this one ›", num:"The numbers", wk:"Week by week", add:"Add your own transmission", full:"The full take", tw:{bad:"dipped",good:"improved!",same:"steady",was:"was"} },
+  bestie:{ deals:"Juicy sample chats 👀", go:"Spill the tea ›", num:"Your glow-up stats ✨", wk:"The vibe, week by week 💗", add:"Add your own chat 💌", full:"The full tea ☕", tw:{bad:"room to grow 💪",good:"glowing up ✨",same:"steady 💗",was:"used to be"},
+    labels:{"Reply time":"Reply speed ⚡","Message length":"Text length 💬","Warmth":"Warmth 💗","Asks questions":"Curiosity 🤔","Texts first":"Texts first 💌","Messages a day":"Daily texts 📱","Messages":"Messages 📱"} },
+  jamal:{ deals:"Other people's receipts", go:"Read 'em ›", num:"The receipts", wk:"Week by week. Look closer.", add:"Bring me another one", full:"Break it all down", tw:{bad:"fell off",good:"leveled up",same:"holding",was:"was"} },
+  maria:{ deals:"Sweet little sample chats!", go:"Let's read it! ›", num:"The little details", wk:"How it changed, week by week", add:"Share another chat with me!", full:"All my thoughts", tw:{bad:"a little off",good:"so much better!",same:"lovely & steady",was:"it was"} },
+  patrick:{ deals:"Sample datasets", go:"Load ›", num:"Data", wk:"Weekly values", add:"Add a chat", full:"Details", tw:{bad:"",good:"",same:"",was:"was"} } };
+const STAMP = { redflag:"NOT OK", fading:"CALLED IT", warming:"TOLD YOU", steady:"RELAX", cold:"REAL TALK", mixed:"ASK 'EM", snapshot:"TOO SOON" };
 let persona = "vela";
 const Pn = () => PERSONAS[persona];
 
 /* ---------- verdict ---------- */
 const NEXT = {
+  snapshot:{ steps:["Ask a question below for a read on the words themselves.","Add more of the chat (a few days or weeks) to see a trend."], msg:"Hey! How's your day going?" },
   fading:{ steps:["Stop double-texting for a few days and see if they reach out.","Ask them directly instead of decoding every text."], msg:"Hey, I've noticed we haven't been talking as much. Everything good with us?" },
   warming:{ steps:["Keep the momentum: suggest an actual plan.","Match their energy. Don't overthink the wording."], msg:"I've really liked talking to you. Want to hang out this week?" },
   steady:{ steps:["Don't read into the short replies. That's how they've always texted.","Want more? Call instead of texting."], msg:"Miss hearing your voice! Free for a call this weekend?" },
   cold:{ steps:["Talk in person, not over text.","Lead with how you feel, not who's to blame."], msg:"Can we talk tonight? I don't like how things have been between us." },
   mixed:{ steps:["Ask one clear yes-or-no question.","Give it a week, then check the reading again."], msg:"Are you free Friday? I'd like to see you." },
-  listening:{ steps:["Add a few more messages from both sides."], msg:"…" }
+  listening:{ steps:["Add a few more messages from both sides."], msg:"…" },
+  redflag:{ steps:["You don't have to keep explaining yourself to someone who insults you.","Talk to someone you trust about what's been happening.","If you ever feel unsafe, reach out to a local support line or someone close to you."], msg:"I'm not okay with being spoken to like that. I'm stepping away from this conversation." }
 };
 function verdict(){
   if(!A.enough) return { kind:"listening", conf:0, line:`I need at least 6 messages from both sides to call it (${A.msgs.length}/6).` };
+  const HOSTILE = /\b(stupid|idiot|dumb(ass)?|bitch|pathetic|ugly|worthless|loser|moron|shut (up|your)|kill yourself|kys|piece of shit|fuck (you|off)|you'?re (fucking )?blocked|block you)\b/i;
+  const mean = A.msgs.filter(m=>m.s==="Them" && m.x && HOSTILE.test(m.x));
+  if(mean.length >= 3) return { kind:"redflag", conf:Math.min(95, 60+8*mean.length), line:`${mean.length} of their messages insult you or tell you to shut up, like "${mean[0].x.slice(0,60)}". That isn't a texting style. It's how they're treating you.` };
+  if(A.short) return { kind:"snapshot", conf:0, line:`${(A.t1-A.t0) < 2*HOUR ? `This chat covers only ${fmtDur((A.t1-A.t0)/MIN)}, too short to see a trend.` : `Only ${A.msgs.length} messages so far, too few to see a trend.`} Here's the snapshot instead: tap any message to decode it, or ask me about the words.` };
   const W = f => f.sev==="big"?2:1, sc = { You:{neg:0,pos:0}, Them:{neg:0,pos:0} };
   for(const f of A.findings){ (f.p ? [f.p] : ["You","Them"]).forEach(p=>{ f.dir<0 ? sc[p].neg+=W(f) : sc[p].pos+=W(f); }); if(f.pos) sc[f.pos].pos+=W(f); }
   const t = sc.Them, net = t.pos - t.neg, them = A.findings.filter(f=>f.p==="Them");
@@ -893,10 +1431,10 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 /* raw = {msgs:[{t,s,x}], me:<real name or "You">}; names become You/Them */
 function anonymize(r){
   const data = pickPeople(r.msgs);
-  let me = r.me && data.people.includes(r.me) ? r.me : data.people[0];
+  let me = r.me && data.people.includes(r.me) ? r.me : (data.people.find(p=>/^(me|you|myself)$/i.test(p)) || data.people[0]);
   if(swapped && data.people.length===2) me = data.people.find(p=>p!==me);
   const map = {}; data.people.forEach(p=>map[p] = p===me ? "You" : "Them");
-  const scrub = x => data.people.reduce((s,p)=> p==="You"||p==="Them" ? s : s.replace(new RegExp("\\b"+esc(p)+"\\b","gi"), map[p]==="You"?"[you]":"[them]"), x);
+  const scrub = x => data.people.reduce((s,p)=> /^(you|them|me|her|him|match|myself)$/i.test(p) ? s : s.replace(new RegExp("\\b"+esc(p)+"\\b","gi"), map[p]==="You"?"[you]":"[them]"), x);
   return { msgs: data.msgs.map(m=>({...m, s:map[m.s], x:scrub(m.x||"")})), people: data.people.map(p=>map[p]), others: data.others };
 }
 function load(r, opts={}){
@@ -909,7 +1447,7 @@ function rebuild(opts={}){
   const d = anonymize(raw);
   A = d.msgs.length ? analyze(d) : { msgs:[], people:["You","Them"], all:{}, findings:[], enough:false };
   if(!A.people.includes("Them")) A.enough = false;
-  if(opts.scan) scan(); else render();
+  if(opts.scan){ scan(); if(opts.jump !== false && current!=="live" && current!=="room") $("reading").scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"}); } else render();
   if(BACKEND) syncConversation();
 }
 
@@ -919,7 +1457,7 @@ function setMood(mood){
   const M = { neutral:"M60 116 Q70 122 80 116", happy:"M56 112 Q70 128 84 112", worried:"M58 120 Q70 112 82 120", scan:"M64 117 Q70 119 76 117" };
   document.querySelectorAll(".face .mouth").forEach(m=>m.setAttribute("d", M[mood]||M.neutral));
 }
-const moodOf = k => ({warming:"happy", steady:"happy"})[k] || "neutral";
+const moodOf = k => ({warming:"happy", steady:"happy", redflag:"worried"})[k] || "neutral";
 function lookAt(dx, dy){ document.querySelectorAll(".face .pupil").forEach(p=>p.style.transform = `translate(${dx}px,${dy}px)`); }
 function drawPersona(){
   const p = Pn();
@@ -927,6 +1465,9 @@ function drawPersona(){
   $("bigFace").innerHTML = p.svg("big"); $("dockFace").innerHTML = p.svg("dock"); $("dockName").textContent = p.name;
   $("ansLabel").textContent = p.ansLabel; $("moveLabel").textContent = p.moveLabel; $("askTitle").textContent = `Ask ${p.name}`;
   $("statusTxt").textContent = `${p.name} online`;
+  const lk = LOOK[persona]; $("numTitle").textContent = lk.num; $("wkLabel").textContent = lk.wk; $("addTitle").textContent = lk.add; $("fullSum").textContent = lk.full;
+  $("whoChipName").textContent = p.name; $("qs").placeholder = `Ask ${p.name} about this chat…`; $("dealsTitle").textContent = lk.deals; renderDeals();
+  hideTip(); if(!$("nerd").hidden) renderNerd();
   const box = $("dockList"); box.innerHTML = "";
   Object.entries(PERSONAS).forEach(([k,v])=>{ const b = el("button","dock-opt"); b.type="button"; b.setAttribute("aria-pressed", String(k===persona));
     b.innerHTML = v.svg("opt"); const t = el("span"); t.append(el("b",null,v.name), el("small",null,v.kind)); b.append(t);
@@ -938,47 +1479,79 @@ function render(opts={}){
   const v = verdict(), p = Pn(), next = NEXT[v.kind];
   const ab = $("answer"); ab.className = "panel answer " + v.kind; void ab.offsetWidth; if(!reduce && !opts.quiet) ab.classList.add("pop");
   $("vTitle").textContent = p.titles[v.kind]; $("vLine").textContent = (A.enough && p.lines && p.lines[v.kind]) || v.line;
+  if(persona==="patrick" && A.enough && !A.short && v.kind!=="redflag"){ const MET = {reply:"reply time",len:"words per text",tone:"warmth",q:"question rate",init:"conversations started",vol:"messages per day"};
+    const fs = A.findings.slice(0,3).map(f=>`${f.key==="init"?f.pos:(f.p||"Both")}: ${MET[f.key]} ${f.then} → ${f.now}.`); $("vLine").textContent = fs.length ? fs.join(" ") : "No changes above the thresholds."; }
+  $("jstamp").textContent = A.enough ? (STAMP[v.kind]||"") : "";
   $("meter").hidden = !A.enough; $("meterFill").style.width = v.conf+"%"; $("meterVal").textContent = v.conf+"%";
   renderTiles(); renderCharts(); renderBright();
   $("move").hidden = !A.enough;
-  const ol = $("steps"); ol.innerHTML = ""; next.steps.forEach(s=>ol.append(el("li",null,s))); $("sendMsg").textContent = next.msg;
+  const ol = $("steps"); ol.innerHTML = "";
+  if(persona==="patrick"){ $("firstStep").textContent = "None. The data shows patterns, not intent."; ol.hidden = true; $("sendit").hidden = true; }
+  else { $("firstStep").textContent = next.steps[0]; next.steps.slice(1).forEach(s=>ol.append(el("li",null,s))); ol.hidden = next.steps.length < 2; $("sendit").hidden = false; }
+  $("sendMsg").textContent = next.msg;
   if(!opts.quiet){ setMood(moodOf(v.kind)); $("speech").textContent = A.msgs.length ? p.speech[v.kind] : p.hello; }
   $("tTitle").textContent = estimated ? "The chat · times estimated" : "The chat";
   $("swapBtn").hidden = current==="live" || !A.msgs.length;
   renderPace(); renderTranscript(); renderChips(); renderMore(); renderSource(); if(typeof refreshDonate==="function") refreshDonate();
 }
 
+function bigNode(txt){ const sp = el("span","big"), m = String(txt).match(/^([<−\-+]?[\d.,]+%?|~?[\d.]+)\s*(.*)$/);
+  if(m){ sp.append(el("strong",null,m[1])); if(m[2]) sp.append(el("small",null,m[2])); } else sp.textContent = txt; return sp; }
+function wasNode(label, txt, extra){ const sp = el("span","was"); sp.append(document.createTextNode(label+" ")); sp.append(el("s",null,txt)); if(extra) sp.append(document.createTextNode(extra)); return sp; }
+const chgOf = (a,b,higher,shift) => { const ch = (b - a) / (Math.abs(a) + (shift?1:0.0001));
+  return (higher ? ch < -0.15 : ch > 0.6) ? "bad" : (higher ? ch > 0.15 : ch < -0.3) ? "good" : "same"; };
+const rawDelta = (a,b,shift) => { if(shift) { const d=b-a; return `${d>=0?"+":"−"}${Math.abs(d).toFixed(1)}`; } if(!a) return b ? "new" : "0%"; const p=Math.round((b-a)/Math.abs(a)*100); return `${p>=0?"+":"−"}${Math.abs(p)}%`; };
+function tileRows(w){ const e = A.E[w], r = A.R[w]; return [
+    ["reply","Reply time", e.reply, r.reply, fmtDur, false],
+    ["len","Message length", e.words, r.words, v=>v.toFixed(1)+" words", true],
+    ["warm","Warmth", e.warm, r.warm, v=>v.toFixed(1), true, 2],
+    ["q","Asks questions", e.q, r.q, pct, true],
+    ["init","Texts first", e.initShare, r.initShare, pct, true],
+    ["vol","Messages a day", e.perDay, r.perDay, v=>v.toFixed(1), true]]; }
 function renderTiles(){
-  const box = $("tiles"); box.innerHTML = "";
+  const box = $("tiles"); box.innerHTML = ""; TIPS.clear();
+  const lk = LOOK[persona], lab = k => (lk.labels && lk.labels[k]) || k;
   $("numbersEmpty").hidden = A.enough; $("tiles").hidden = !A.enough; document.querySelectorAll("#numbers .charts, #numbers .sechead + .sechead, #seg").forEach(x=>x.hidden = !A.enough);
-  $("splitNote2").textContent = A.enough ? `first half vs second half` : "";
+  $("splitNote2").textContent = !A.enough ? "" : A.short ? "whole chat (too short for a trend)" : persona==="patrick" ? "You and Them, first half vs second half" : `first half vs second half`;
   if(!A.enough) return;
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.w===whoView)));
-  const w = whoView, e = A.E[w], r = A.R[w], col = colorOf(w);
-  const rows = [
-    ["Reply time", e.reply, r.reply, fmtDur, false],
-    ["Message length", e.words, r.words, v=>v.toFixed(1)+" words", true],
-    ["Warmth", e.warm, r.warm, v=>v.toFixed(1), true, 2],
-    ["Asks questions", e.q, r.q, pct, true],
-    ["Texts first", e.initShare, r.initShare, pct, true],
-    ["Messages a day", e.perDay, r.perDay, v=>v.toFixed(1), true]];
-  for(const [lab, a, b, fmt, higher, shift=0] of rows){
+  const keys = {"Reply time":"reply","Message length":"len","Warmth":"warm","Asks questions":"q","Texts first":"init","Messages":"vol"};
+  if(A.short){
+    const fmts = [["Reply time", a=>fmtDur(a.reply)],["Message length", a=>(a.words||0).toFixed(1)+" words"],["Warmth", a=>(a.warm||0).toFixed(1)],["Asks questions", a=>pct(a.q)],["Texts first", a=>pct(a.initShare)],["Messages", a=>String(a.n)]];
+    for(const [k,f] of fmts){ const t = el("div","tile"); t.append(el("span","label",lab(k)));
+      const sides = persona==="patrick" ? ["You","Them"] : [whoView];
+      sides.forEach(w=>{ const a = A.all[w]; if(!a) return; if(persona==="patrick"){ const r = el("div","prow"); r.append(el("span","who3",w), el("span","big",f(a))); t.append(r); } else t.append(el("span","big",f(a))); });
+      t.append(el("span","was","whole chat")); addTip(t, {key:keys[k], short:true, vals: Object.fromEntries((persona==="patrick"?["You","Them"]:[whoView]).map(w=>[w, f(A.all[w])]))}); box.append(t); }
+    return; }
+  if(persona==="patrick"){
+    const rowsY = tileRows("You"), rowsT = tileRows("Them");
+    rowsT.forEach((rowT, i) => { const rowY = rowsY[i], [key, label] = rowT, t = el("div","tile"); t.append(el("span","label",label));
+      const parts = {};
+      [["You",rowY],["Them",rowT]].forEach(([w,[, , a, b, fmt, , shift=0]])=>{ if(a==null || b==null) return;
+        const r = el("div","prow"); r.append(el("span","who3",w), bigNode(fmt(b)), wasNode("was", fmt(a), ` · ${rawDelta(a,b,shift)}`)); t.append(r);
+        parts[w] = {was:fmt(a), now:fmt(b), d:rawDelta(a,b,shift)}; });
+      if(!Object.keys(parts).length) return;
+      addTip(t, {key, parts}); box.append(t); });
+    return; }
+  const w = whoView, col = colorOf(w);
+  for(const [key, label, a, b, fmt, higher, shift=0] of tileRows(w)){
     if(a==null || b==null) continue;
-    const ch = (b - a) / (Math.abs(a) + (shift?1:0.0001)), better = higher ? ch > 0.15 : ch < -0.3, worse = higher ? ch < -0.15 : ch > 0.6;
-    const t = el("div","tile"); t.append(el("span","label",lab), el("span","big",fmt(b)), el("span","was",`was ${fmt(a)}`));
+    const mood = chgOf(a,b,higher,shift);
+    const t = el("div","tile"); t.append(el("span","label",lab(label)), bigNode(fmt(b)), wasNode(lk.tw.was, fmt(a)));
     const arrow = b > a ? "↑" : b < a ? "↓" : "→";
-    t.append(el("span","chg "+(worse?"bad":better?"good":"same"), `${arrow} ${worse?"dipped":better?"improved!":"steady"}`));
+    t.append(el("span","chg "+mood, `${arrow} ${lk.tw[mood]}`));
     const max = Math.max(a+shift, b+shift, 0.0001), mini = el("div","mini"), i1 = el("i"), i2 = el("i");
     i1.style.cssText = `width:${Math.max(3,(a+shift)/max*100)}%;background:var(--rim)`; i2.style.cssText = `width:${Math.max(3,(b+shift)/max*100)}%;background:${col}`;
-    mini.append(i1, i2); t.append(mini); box.append(t);
+    mini.append(i1, i2); t.append(mini); addTip(t, {key, who:w, was:fmt(a), now:fmt(b), mood}); box.append(t);
   }
 }
 function renderBright(){
-  const box = $("bright"); box.hidden = !A.enough; if(!A.enough) return;
+  const box = $("bright"); box.hidden = !A.enough || verdict().kind==="redflag"; if(box.hidden) return;
   const lab = { vela:"Bright spot detected", bestie:"Silver lining", jamal:"The win", maria:"Something lovely", patrick:"Positive" }[persona] || "Bright spot";
   const pos = A.findings.find(f=>f.dir>0 && f.p==="Them") || A.findings.find(f=>f.dir>0);
   let txt;
   const cheer = { vela:"Excellent signal!", bestie:"Love that for you!", jamal:"That's a win.", maria:"That's lovely to see.", patrick:"Good." }[persona] || "Nice!";
+  if(persona==="patrick"){ $("brightLab").textContent = "Positive changes"; $("brightTxt").textContent = pos ? `${pos.text}: ${pos.then} → ${pos.now}.` : "None above the thresholds."; return; }
   if(pos) txt = `${pos.text} (${pos.then} → ${pos.now}). ${cheer}`;
   else { const y = A.all.You, t = A.all.Them;
     if(y && y.q >= 0.2) txt = `You ask questions in ${pct(y.q)} of your texts. That's real curiosity, and people notice it!`;
@@ -1147,6 +1720,8 @@ function quickDecode(m){
 function fallbackAnswer(q){
   const v = verdict(), p = Pn(), last = A.msgs[A.msgs.length-1];
   if(!A.enough) return `${v.line}\n\nLatest message: ${quickDecode(last)}`;
+  if(v.kind==="snapshot"){ const lt = [...A.msgs].reverse().find(m=>m.s==="Them") || last;
+    return `**${p.titles.snapshot}** ${v.line}\n\n### Their latest message\n"${lt.x}": ${quickDecode(lt)}\n\n*Offline answer from the data. Open this page in Claude for a read on the words themselves.*`; }
   const list = (A.findings.filter(f=>f.p==="Them").length ? A.findings.filter(f=>f.p==="Them") : A.findings).slice(0,4);
   let lead = `**${p.titles[v.kind]}.** ${v.line}`;
   if(/mean|last message|said/i.test(q)) lead = `**"${last.x}"** ${quickDecode(last)}`;
@@ -1158,8 +1733,8 @@ function fallbackAnswer(q){
 ### What I saw
 ${list.length ? list.map(f=>`- ${f.text}: ${f.then} → ${f.now}`).join("\n") : "- Same rhythm from start to finish."}
 
-### ${p.moveLabel}
-${NEXT[v.kind].steps.map(s=>"- "+s).join("\n")}
+### ${persona==="patrick" ? "What the data can't show" : p.moveLabel}
+${persona==="patrick" ? "- Intent. These are patterns, not reasons." : NEXT[v.kind].steps.map(s=>"- "+s).join("\n")}
 
 *Offline answer from the data. Open this page in Claude for a fuller reading.*`;
 }
@@ -1173,7 +1748,7 @@ async function ask(q){
   if(!sample){ addTurn("bot", fallbackAnswer(q)); return; }
   const b = addTurn("bot", el("p","thinking","Reading between the lines…")); setMood("scan");
   turns.push({role:"user", content:q});
-  const input = [{role:"user", content:`${Pn().voice}\nYou are the co-pilot inside the app "Between The Lines", helping the human read a text conversation.\n${RULES}\n\n${dataBlock()}\n\nFor each question: start with a bold one-line answer, then 1–2 sentences of why. Then "### What I saw": 2–3 bullets, each with a specific number or a short quoted message with its date. Then "### ${Pn().moveLabel}": 1–2 concrete steps. Under 170 words. Use only **bold**, *italic*, "- " bullets and "### " headings.`}, ...turns.slice(-8)];
+  const input = [{role:"user", content:`${Pn().voice}\nYou are the co-pilot inside the app "Between The Lines", helping the human read a text conversation.\n${RULES}\n\n${dataBlock()}\n\nFor each question: start with a bold one-line answer, then 1–2 sentences of why. Then "### What I saw": 2–3 bullets, each with a specific number or a short quoted message with its date. ${persona==="patrick" ? `Then "### What the data can't show": 1 bullet. Give no advice and no opinions.` : `Then "### ${Pn().moveLabel}": 1–2 concrete steps.`} Under 170 words. Use only **bold**, *italic*, "- " bullets and "### " headings.`}, ...turns.slice(-8)];
   $("askBtn").disabled=true; $("stopBtn").hidden=false; ctl = new AbortController();
   try{ const {text} = await sample(input, { cache:false, signal: ctl.signal, onText: ({text}) => { b.innerHTML=""; b.append(mdToNodes(text)); $("log").scrollTop=$("log").scrollHeight; } });
     turns.push({role:"assistant", content:text}); }
@@ -1225,12 +1800,31 @@ $("shotIn").onchange = async e => {
 };
 
 /* ---------- modes ---------- */
+let DEALS = null;
+function loadSample(s){ current = s.id; estimated = false; renderSamples(); load({msgs:gen(s), me:s.me}, {scan:true, greet:`**${s.title}** loaded. Ask me anything, or tap a message and I'll decode it.`}); }
+function renderDeals(){
+  const row = $("dealRow"); if(!row) return;
+  if(!DEALS) DEALS = SAMPLES.map(sm=>{ const d = anonymize({msgs:gen(sm), me:sm.me}), X = analyze(d), e = X.E.Them?.reply, r = X.R.Them?.reply; let big, unit, sub;
+    const ratio = e && r ? r/Math.max(e,0.5) : 1;
+    if(ratio >= 1.25){ big = ratio.toFixed(ratio<10?1:0); unit = "×"; sub = "slower replies"; }
+    else if(ratio <= 0.8){ big = (1/ratio).toFixed(1); unit = "×"; sub = "faster replies"; }
+    else { big = (X.all.Them.words||0).toFixed(1); unit = "words"; sub = "per text from them, same as always"; }
+    return { sm, n: X.msgs.length, big, unit, sub }; });
+  row.innerHTML = "";
+  for(const D of DEALS){ const b = el("button","deal"); b.type = "button"; b.setAttribute("aria-pressed", String(current===D.sm.id));
+    const tag = el("span","dtag"); tag.append(el("b",null,String(D.n)), document.createTextNode("MESSAGES"));
+    const big = el("span","dbig"); big.append(el("small",null,D.unit==="×"?"Up to":"Just")); big.append(document.createTextNode(D.big + (D.unit==="×"?"×":"")));
+    if(D.unit!=="×") big.append(el("small",null," "+D.unit));
+    b.append(tag, big, el("span","dsub",D.sub), el("b","dt",D.sm.title), el("span","dtx",TAGS[D.sm.id]), el("span","dgo",LOOK[persona].go));
+    b.onclick = () => loadSample(D.sm); row.append(b); }
+}
 function renderSamples(){
   const box = $("samples"); box.innerHTML = "";
   SAMPLES.forEach(s=>{ const b = el("button","sample"); b.type="button"; b.setAttribute("aria-pressed", String(current===s.id));
     b.append(el("b",null,s.title), el("span",null,TAGS[s.id]));
-    b.onclick = () => { current = s.id; estimated = false; renderSamples(); load({msgs:gen(s), me:s.me}, {scan:true, greet:`**${s.title}** loaded. Ask me anything, or tap a message and I'll decode it.`}); };
+    b.onclick = () => loadSample(s);
     box.append(b); });
+  if(typeof renderDeals==="function" && DEALS) renderDeals();
 }
 let live = [], liveWho = "You", liveGap = 5;
 const GAPS = [["right away",0.5],["5 min",5],["1 hour",60],["6 hours",360],["next day",60*20]];
@@ -1297,7 +1891,7 @@ function renderPace(){
     const x = t => L + (t-t0)/Math.max(1,t1-t0)*(W-L-Rr), ly = v => Math.log10(v), y = d => T + (H-T-B)*(1 - (ly(d)-ly(0.5))/(ly(maxD)-ly(0.5)));
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Reply times over time for you and them">`;
     [[1,"1m"],[10,"10m"],[60,"1h"],[360,"6h"],[1440,"1d"]].filter(([v])=>v<=maxD).forEach(([v,l])=>{ svg += `<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rim)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--f-mono)">${l}</text>`; });
-    for(const p of ["You","Them"]){ const P = PACE[p]; if(!P.rs) continue; const col = p==="You" ? "#6FD6FF" : "#FFA27F";
+    for(const p of ["You","Them"]){ const P = PACE[p]; if(!P.rs) continue; const col = getComputedStyle(document.documentElement).getPropertyValue(p==="You" ? "--you" : "--them").trim() || (p==="You" ? "#6FD6FF" : "#FFA27F");
       P.rs.forEach(r=>{ svg += `<circle cx="${x(r.t).toFixed(1)}" cy="${y(Math.max(0.5,r.d)).toFixed(1)}" r="${small?2.2:3}" fill="${col}" opacity=".55"/>`; });
       let d = ""; P.rs.forEach((r,i)=>{ const w = P.rs.slice(Math.max(0,i-3), i+4).map(z=>z.d); d += (i?"L":"M") + x(r.t).toFixed(1) + "," + y(Math.max(0.5, median(w))).toFixed(1); });
       svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>`;
@@ -1527,9 +2121,111 @@ $("moreBtn").onclick = () => { const open = $("more").hidden; $("more").hidden =
 $("askForm").onsubmit = e => { e.preventDefault(); ask($("q").value); };
 $("stopBtn").onclick = () => ctl?.abort();
 
+/* ---------- hover help: what each number means, in the co-pilot's voice ---------- */
+const DEF = {
+  reply:{ name:"Reply time", def:"The typical (median) wait before a reply, counted only inside a conversation. After 8 hours of silence a new conversation starts, so sleep doesn't count.", what:w=>`how long ${w==="You"?"you take":"they take"} to answer` },
+  len:{ name:"Message length", def:"Average number of words per text.", what:w=>`how much ${w==="You"?"you write":"they write"} per text` },
+  warm:{ name:"Warmth", def:"A tone score. Friendly words, emoji and exclamation points add to it; hedges like \"maybe\" and curt replies like \"fine.\" take away. 0 is neutral, above 1 is warm, below 0 is cool.", what:w=>`how warm ${w==="You"?"your":"their"} texts sound` },
+  q:{ name:"Asks questions", def:"The share of texts with a question in them. Questions usually mean someone wants the conversation to keep going.", what:w=>`how often ${w==="You"?"you ask":"they ask"} questions` },
+  init:{ name:"Texts first", def:"The share of conversations this person started. A conversation starts after 8 or more hours of silence.", what:w=>`how often ${w==="You"?"you start":"they start"} the conversation` },
+  vol:{ name:"Messages a day", def:"How many texts this person sends per day, on average.", what:w=>`how much ${w==="You"?"you text":"they text"} each day` },
+  c1:{ name:"Messages sent", def:"Texts each person sent, week by week.", key:"vol", phrase:"how many texts they send each week", fmt:v=>`${Math.round(v)} a week`, higher:true },
+  c2:{ name:"Median reply time", def:"The typical reply wait each week. Higher means slower.", key:"reply", phrase:"how long they take to answer, week by week", fmt:v=>fmtDur(v), higher:false, metric:"reply" },
+  c3:{ name:"Warmth", def:"The average tone score each week. Higher means warmer.", key:"warm", phrase:"how warm their texts sound, week by week", fmt:v=>v.toFixed(1), higher:true, metric:"warm" } };
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const EXPLAIN = {
+  vela:(what,was,now,m)=>`This reading tracks ${what}. It went from ${was} to ${now}. ${m==="good"?"Excellent signal!":m==="bad"?"A dip, but signals can always be boosted!":"Holding steady across the galaxy."}`,
+  bestie:(what,was,now,m)=>`Okay so this is ${what}: ${was} → ${now}. ${m==="good"?"Love that for you!! ✨":m==="bad"?"Not the vibe, but we can totally fix it 💪":"Consistent, and that's cute 💗"}`,
+  jamal:(what,was,now,m)=>`This is ${what}. ${was} to ${now}. ${m==="good"?"That's a W. Told you.":m==="bad"?"That's a drop. No point pretending it isn't. I got you, though.":"Holding steady. Nothing to stress."}`,
+  maria:(what,was,now,m)=>`Oh, this one shows ${what}! It went from ${was} to ${now}. ${m==="good"?"I absolutely love seeing that!":m==="bad"?"It's a little lower, but please don't worry, it's so fixable!":"So steady, and that's lovely!"}`,
+  patrick:(what,was,now,m,d)=>`${cap(what)}. First half: ${was}. Second half: ${now}. Change: ${d}.` };
+const SNAP = {
+  vela:(what,v)=>`This reading tracks ${what}: ${v} across the whole transmission. Too short for a trend, Earthling!`,
+  bestie:(what,v)=>`This is ${what}: ${v} so far! Too early for a trend, but I'm watching 👀`,
+  jamal:(what,v)=>`This is ${what}: ${v}. Not enough messages to call a trend. Yet.`,
+  maria:(what,v)=>`This shows ${what}: ${v} so far! It's early, so let's see how it grows!`,
+  patrick:(what,v)=>`${cap(what)}: ${v}. Whole chat. No trend computed.` };
+const TIPS = new Map();
+function addTip(node, data){ node.tabIndex = 0; node.dataset.tip = "t" + TIPS.size; TIPS.set(node.dataset.tip, data); }
+function tipContent(key){
+  const p = Pn(), box = document.createDocumentFragment(); let d, line;
+  if(TIPS.has(key)){ const t = TIPS.get(key); d = DEF[t.key];
+    if(t.short) line = Object.entries(t.vals).map(([w,v])=>SNAP[persona](d.what(w), v)).join(" ");
+    else if(t.parts) line = Object.entries(t.parts).map(([w,x])=>`${w}: ${x.was} → ${x.now} (${x.d}).`).join(" ") + " No interpretation.";
+    else line = EXPLAIN[persona](d.what(t.who), t.was, t.now, t.mood, "");
+  } else { d = DEF[key]; if(!d || !A || !A.enough) return null;
+    const src = key==="c1" ? A.weekly.Them?.n : key==="c2" ? A.weekly.Them?.reply : A.weekly.Them?.warm;
+    const vals = (src||[]).filter(v=>v!=null);
+    if(vals.length < 2) line = SNAP[persona](d.phrase, vals.length ? d.fmt(vals[0]) : "—");
+    else { const a = vals[0], b = vals[vals.length-1], mood = chgOf(a, b, d.higher, key==="c3" ? 2 : 0);
+      line = EXPLAIN[persona](d.phrase, d.fmt(a), d.fmt(b), mood, rawDelta(a, b, key==="c3")); } }
+  box.append(el("b", null, d.name), el("p", null, d.def));
+  const says = el("div","says"); says.innerHTML = p.svg("tip"); says.append(el("span", null, line)); box.append(says);
+  return {box, line};
+}
+let tipFor = null, tipAt = 0;
+function showTip(node){
+  const c = tipContent(node.dataset.tip); if(!c) return;
+  const tip = $("tip"); tip.innerHTML = ""; tip.append(c.box); tip.hidden = false; tipFor = node; tipAt = performance.now();
+  const r = node.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = Math.min(Math.max(12, r.left + r.width/2 - tw/2), innerWidth - tw - 12), top = r.bottom + 10;
+  if(top + th > innerHeight - 12) top = Math.max(12, r.top - th - 10);
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+  if(!tipFor.dataset.keep) $("speech").textContent = c.line;
+}
+function hideTip(){ if($("tip")) $("tip").hidden = true; if(tipFor && A){ $("speech").textContent = A.msgs.length ? Pn().speech[verdict().kind] : Pn().hello; } tipFor = null; }
+const tipNode = e => e.target.closest && e.target.closest("[data-tip]");
+document.addEventListener("mouseover", e => { const n = tipNode(e); if(n && n!==tipFor) showTip(n); });
+document.addEventListener("mouseout", e => { const n = tipNode(e); if(n && !n.contains(e.relatedTarget)) hideTip(); });
+document.addEventListener("focusin", e => { const n = tipNode(e); if(n) showTip(n); });
+document.addEventListener("focusout", e => { if(tipNode(e)) hideTip(); });
+document.addEventListener("click", e => { const n = tipNode(e); if(n){ if(tipFor!==n) showTip(n); else if(performance.now()-tipAt > 450) hideTip(); } else if(tipFor) hideTip(); });
+addEventListener("scroll", () => { if(tipFor) hideTip(); }, {passive:true});
+
+/* ---------- nerd page ---------- */
+function renderNerd(){
+  if(!A || !A.msgs.length){ $("nerdRaw").textContent = "No chat loaded."; return; }
+  const sm = SAMPLES.find(x=>x.id===current), v = verdict(), round = o => JSON.parse(JSON.stringify(o, (k,val)=> typeof val==="number" ? +val.toFixed(2) : val));
+  $("nerdSrc").textContent = `Loaded: ${sm ? "sample \"" + sm.title + "\"" : ({upload:"your upload", shots:"your screenshots", live:"live chat", room:"live room", meta:"your metadata"})[current] || "a chat"}, ${A.msgs.length} messages. Reply times are in minutes, shares are 0–1.`;
+  const half = (X) => Object.fromEntries(["You","Them"].filter(p=>X && X[p]).map(p=>[p, {median_reply_min:X[p].reply, avg_words:X[p].words, warmth:X[p].warm, question_share:X[p].q, texts_first_share:X[p].initShare, msgs_per_day:X[p].perDay}]));
+  $("nerdRaw").textContent = JSON.stringify(round({
+    verdict: v.kind, how_sure: v.conf + "%", split_at: A.mid ? new Date(A.mid).toISOString().slice(0,16) : null,
+    first_half: half(A.E), second_half: half(A.R),
+    findings: (A.findings||[]).map(f=>({who: f.key==="init" ? f.pos : (f.p||"Both"), signal: f.key, size: f.sev, from: f.then, to: f.now})),
+    pace: Object.fromEntries(["You","Them"].map(p=>[p, PACE[p] ? {kind: PACE[p].kind, replies: PACE[p].n, before_min: PACE[p].before ?? null, after_min: PACE[p].after ?? null} : null]))
+  }), null, 2);
+}
+function showNerd(on){ hideTip(); if(on === !$("nerd").hidden) return; $("nerd").hidden = !on; $("app").hidden = on; if(on) renderNerd(); scrollTo(0,0); }
+$("nerdBtn").onclick = () => showNerd(true);
+$("nerdBack").onclick = $("nerdBack2").onclick = () => showNerd(false);
+$("nerd").addEventListener("click", e => { const a = e.target.closest("a[href^='#n-']"); if(!a) return; e.preventDefault(); document.querySelector(a.getAttribute("href"))?.scrollIntoView({behavior: reduce?"auto":"smooth"}); });
+let lastY = scrollY, revealAt = null;
+function tuck(on){ $("shop").classList.toggle("tucked", on); $("navPill").hidden = !on; $("navPill").setAttribute("aria-expanded", String(!on)); if(on){ $("catList").hidden = true; toggleDock(false); } }
+addEventListener("scroll", () => { const y = scrollY;
+  if(y < 90){ tuck(false); revealAt = null; }
+  else if(revealAt != null){ if(Math.abs(y - revealAt) > 240){ revealAt = null; tuck(true); } }
+  else if(y > lastY + 4) tuck(true);
+  lastY = y; }, {passive:true});
+$("navPill").onclick = () => { revealAt = scrollY; tuck(false); $("qs").focus({preventScroll:true}); };
+const go = id => { showNerd(false); $("catList").hidden = true; $("catBtn").setAttribute("aria-expanded","false"); $(id)?.scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"}); };
+const openTab = t => { showTab(t); go("add"); };
+$("qsearch").onsubmit = e => { e.preventDefault(); const q = $("qs").value.trim(); if(!q) return; $("qs").value = ""; ask(q); document.querySelector(".comms").scrollIntoView({behavior: reduce?"auto":"smooth", block:"center"}); };
+$("whoChip").onclick = e => { e.stopPropagation(); toggleDock($("dockList").hidden); };
+$("catBtn").onclick = e => { e.stopPropagation(); const open = $("catList").hidden; const r = $("catBtn").getBoundingClientRect(); $("catList").style.left = r.left + "px"; $("catList").style.top = r.bottom + "px"; $("catList").hidden = !open; $("catBtn").setAttribute("aria-expanded", String(open)); };
+document.addEventListener("click", e => { if(!e.target.closest(".catmenu")) { $("catList").hidden = true; $("catBtn").setAttribute("aria-expanded","false"); } });
+addEventListener("scroll", () => { if(!$("catList").hidden){ const r = $("catBtn").getBoundingClientRect(); $("catList").style.left = r.left + "px"; $("catList").style.top = r.bottom + "px"; } }, {passive:true});
+document.querySelectorAll("[data-tab]").forEach(b => { if(b.closest(".tabs")) return; b.onclick = () => openTab(b.dataset.tab); });
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { persona = b.dataset.p; drawPersona(); if(A) render(); scrollTo({top:0, behavior: reduce?"auto":"smooth"}); });
+document.querySelector('[data-foot="nerd"]').onclick = () => showNerd(true);
+$("utilNerd").onclick = $("catNerd").onclick = () => showNerd(true);
+$("utilSamples").onclick = () => go("deals");
+$("promoAdd").onclick = () => go("add");
+$("addJump").onclick = () => { showNerd(false); $("add").scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"}); };
+
 drawPersona(); renderLive();
 current = "fade"; renderSamples(); startBackend();
-load({msgs:gen(SAMPLES[0]), me:"Maya"}, {greet:"**The Slow Fade** loaded. Ask me anything, or tap a message and I'll decode it."});
+load({msgs:gen(SAMPLES[0]), me:"Maya"}, {jump:false, greet:"**The Slow Fade** loaded. Ask me anything, or tap a message and I'll decode it."});
 })();
 </script>
 </body>

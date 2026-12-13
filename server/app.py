@@ -289,7 +289,7 @@ def fallback_answer(r: dict, question: str) -> str:
     v = r["verdict"]["kind"]
     lead = {"fading": "**They're cooling off, but it's fixable.**", "warming": "**They're into this!**",
             "steady": "**Nothing changed. That's just how they text.**", "cold": "**You both cooled off at the same time.**",
-            "mixed": "**Mixed signals. Easiest fix: ask them.**", "listening": "**I need 6+ messages from both sides first.**"}[v]
+            "mixed": "**Mixed signals. Easiest fix: ask them.**", "snapshot": "**Too early to call a trend: here's the snapshot.**", "listening": "**I need 6+ messages from both sides first.**"}[v]
     def show(c, v):
         return analysis.fmt_min(v) if c["what"] == "reply time" else f"{v:.0%}" if c["what"] == "questions" else f"{v:.1f}"
     def word(c):

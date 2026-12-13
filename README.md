@@ -2,9 +2,22 @@
 
 > Ever stared at "k." for twenty minutes?
 
+![Between The Lines with the Bestie co-pilot](docs/screenshot.png)
+
 Upload a text conversation and a co-pilot (an alien, your best friend, and more) reads the tone, timing and energy that texting hides, then tells you what's going on and what to do next.
 
 **Chats are deleted automatically after each session.**
+
+## What's new in v4
+
+- **A page per co-pilot.** Vela keeps the space theme. Bestie gets a candy-pink "sweet love" page with upbeat stats, Jamal a black-and-white edgy page with a "CALLED IT" stamp, Maria a bright vanilla page, and Patrick a pencil sketch on ruled paper that shows You and Them side by side and reports only the raw data.
+- **Chat first.** The conversation is the first thing on the page, with the co-pilot's short take and the Ask box stacked beside it, then the numbers.
+- **Hover to explain.** Hover (or tap) any number or chart and the co-pilot explains what it means, in its own voice.
+- **Store-style layout.** A header with a search-style Ask bar, a category strip for jumping around, sample chats shown as deal cards, stat tiles that read like price tags, and a full footer. On phones the co-pilot's take comes first.
+- **Header tucks away.** After you scroll, the header slides up and a small Menu button brings it back.
+- **Red-flag verdict.** If the other person sends 3 or more insults or "shut up"s, every co-pilot drops the cheerful tone, says it plainly, and points to support.
+- **Smarter warmth and short chats.** Insults and pressure words now count against warmth, and chats that cover less than 2 hours get a snapshot instead of a made-up trend.
+- **Nerd page.** A built-in page that explains every formula, threshold and rule, plus the raw numbers for the chat on screen.
 
 ## What's new in v3
 
@@ -34,7 +47,7 @@ python -m pytest
 
 | Way | How | Notes |
 |---|---|---|
-| **Text file (main)** | Drop a `.txt` export on the page | WhatsApp: chat → ⋮ → More → Export chat → Without media. Also reads `[YYYY-MM-DD HH:MM] Name: text`. Try `samples/slow-fade.txt`. |
+| **Text file (main)** | Drop a `.txt` export on the page | WhatsApp: chat → ⋮ → More → Export chat → Without media. Also reads `[YYYY-MM-DD HH:MM] Name: text`. Try `samples/sample-slow-fade.txt` or `samples/sample-new-crush.txt`. |
 | **Screenshots** | Upload 1–4 images | Needs a vision-capable model (Claude, or a local vision model like `llama3.2-vision`). |
 | **Live chat** | Type both sides on one screen | Pick how long each reply took. |
 | **Live room** | Two phones + an audience | See "Live room" below. |
@@ -51,6 +64,7 @@ Set `BTL_LLM_PROVIDER` in `.env`:
 | `ollama` | **Your own computer** | Install [Ollama](https://ollama.com), run `ollama pull llama3.1`, set `BTL_LLM_PROVIDER=ollama` |
 | `openai` | **Your own computer** | Any OpenAI-compatible local server: LM Studio, llama.cpp `llama-server`, vLLM, Jan. Set `BTL_LLM_URL` and `BTL_MODEL` |
 | `anthropic` | Anthropic's cloud | Set `ANTHROPIC_API_KEY` and, if you like, `BTL_MODEL` |
+| `gemini` | Google's cloud | Get a key at aistudio.google.com, set `GEMINI_API_KEY` and, if you like, `BTL_MODEL` (default `gemini-flash-latest`). Reads screenshots too. |
 
 The server only ever sends the model "You" and "Them", never real names. More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#running-the-ai-locally).
 

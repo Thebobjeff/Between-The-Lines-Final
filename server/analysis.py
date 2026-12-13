@@ -15,11 +15,12 @@ MIN = 60_000
 HOUR = 60 * MIN
 DAY = 24 * HOUR
 NEW_CONVO = 8 * HOUR
+HOSTILE = re.compile(r"\b(stupid|idiot|dumb(ass)?|bitch|pathetic|ugly|worthless|loser|moron|shut (up|your)|kill yourself|kys|piece of shit|fuck (you|off)|you'?re (fucking )?blocked|block you)\b", re.I)
 
 POS = set("love loved lovely amazing great good happy fun excited awesome sweet best haha hahaha lol yes yay "
           "definitely glad miss beautiful perfect thanks thank enjoy enjoyed hilarious wonderful cute proud "
           "fantastic absolutely course adorable lifesaver deal funny".split())
-NEG = set("sorry busy tired ugh sad bad hate annoyed upset stressed slammed whatever fine ok k meh crazy mad noted".split())
+NEG = set("sorry busy tired ugh sad bad hate annoyed upset stressed slammed whatever fine ok k meh crazy mad noted fuck fucked fucking asshole immature dumbass wuss idiot stupid shit uncomfortable pressured pressure weird rude gross creepy annoying".split())
 HEDGES = [re.compile(p, re.I) for p in (r"\bmaybe\b", r"\bnot sure\b", r"we'?ll see", r"\bidk\b", r"\blater\b", r"\bbusy\b")]
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
 WORD = re.compile(r"[a-z']+")
@@ -144,17 +145,19 @@ def analyze(messages: list[dict]) -> dict:
     if not msgs:
         return {"messages": [], "people": [], "enough": False}
     t0, t1 = msgs[0]["t"], msgs[-1]["t"]
-    mid, days = t0 + (t1 - t0) / 2, max(1, (t1 - t0) / DAY)
+    mid, days = msgs[len(msgs) // 2]["t"], max(1, (t1 - t0) / DAY)   # halves split by message count
     first = [m for m in msgs if m["t"] < mid]
     second = [m for m in msgs if m["t"] >= mid]
     result = {
         "messages": msgs, "people": people, "enough": enough, "start": t0, "end": t1,
         "whole": _stats(msgs, people, days),
-        "first_half": _stats(first, people, days / 2),
-        "second_half": _stats(second, people, days / 2),
+        "first_half": _stats(first, people, max(1, (mid - t0) / DAY)),
+        "second_half": _stats(second, people, max(1, (t1 - mid) / DAY)),
         "pace": {p: pace(msgs, p) for p in people},
     }
-    result["changes"] = changes(result) if enough else []
+    short = enough and (len(msgs) < 20 or (t1 - t0) < 2 * HOUR) or enough and any(sum(m["s"] == p for m in half) < 3 for p in people for half in (first, second))
+    result["short"] = short
+    result["changes"] = changes(result) if enough and not short else []
     result["verdict"] = verdict(result)
     return result
 
@@ -168,7 +171,7 @@ def changes(r) -> list[dict]:
             if ratio >= 1.6 or ratio <= 0.6:
                 out.append({"who": p, "what": "reply time", "dir": -1 if ratio >= 1.6 else 1,
                             "big": ratio >= 3 or ratio <= 0.33, "then": e["reply_min"], "now": n["reply_min"]})
-        if e["words"] and n["words"]:
+        if e["words"] and n["words"] and abs(n["words"] - e["words"]) >= 1.5:
             ch = n["words"] / e["words"]
             if ch <= 0.75 or ch >= 1.3:
                 out.append({"who": p, "what": "message length", "dir": -1 if ch <= 0.75 else 1,
@@ -188,6 +191,13 @@ def changes(r) -> list[dict]:
 def verdict(r) -> dict:
     if not r.get("enough"):
         return {"kind": "listening", "confidence": 0}
+    people = r.get("people") or []
+    them_name = "Them" if "Them" in people else (people[-1] if people else None)
+    mean = [m for m in r.get("messages", []) if m.get("s") == them_name and HOSTILE.search(m.get("x") or "")]
+    if len(mean) >= 3:   # insults and "shut up" override every other verdict
+        return {"kind": "redflag", "confidence": min(95, 60 + 8 * len(mean))}
+    if r.get("short"):
+        return {"kind": "snapshot", "confidence": 0}
     score = {p: {"neg": 0, "pos": 0} for p in r["people"]}
     for c in r["changes"]:
         score[c["who"]]["neg" if c["dir"] < 0 else "pos"] += 2 if c["big"] else 1

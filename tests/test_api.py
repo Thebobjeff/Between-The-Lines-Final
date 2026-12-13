@@ -141,3 +141,18 @@ def test_requires_token(setup):
     c, *_ = setup
     assert c.get("/api/analysis").status_code == 401
     assert c.get("/api/analysis", headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+def test_gemini_provider_uses_openai_compatible_endpoint(monkeypatch):
+    import asyncio, httpx
+    from server.llm import LLM
+    seen = {}
+    async def fake_post(self, url, headers=None, json=None):
+        seen.update(url=url, headers=headers, json=json)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi from gemini"}}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    llm = LLM("gemini", api_key="k")
+    out = asyncio.run(llm.chat("sys", [{"role": "user", "content": "q"}], images=[("image/png", b"x")]))
+    assert out == "hi from gemini" and llm.info()["vision"]
+    assert seen["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    assert seen["headers"]["Authorization"] == "Bearer k" and seen["json"]["model"] == "gemini-flash-latest"
