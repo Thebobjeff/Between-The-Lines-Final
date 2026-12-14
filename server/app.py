@@ -55,22 +55,38 @@ class Decode(BaseModel):
 
 
 # ---------------------------------------------------------------- live room
+REACTIONS = {"🚩", "💚", "👀", "😂", "🔥"}
+
+
+def _ms(v) -> int:
+    try:
+        return max(0, min(3_600_000, int(v or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
 class Room:
     """Two groupmates text; everyone connected sees the state. Kept in memory only:
     when the last person leaves, the conversation is gone."""
 
     def __init__(self):
         self.msgs: list[dict] = []
+        self.reacts: dict[str, int] = {}
         self.clients: set[WebSocket] = set()
 
     def state(self) -> str:
-        return json.dumps({"type": "state", "msgs": self.msgs, "viewers": len(self.clients)})
+        return json.dumps({"type": "state", "msgs": self.msgs, "reacts": self.reacts, "viewers": len(self.clients)})
 
-    async def broadcast(self):
+    def clear(self):
+        self.msgs.clear()
+        self.reacts.clear()
+
+    async def broadcast(self, text: str | None = None):
         dead = []
+        text = text or self.state()
         for ws in self.clients:
             try:
-                await ws.send_text(self.state())
+                await ws.send_text(text)
             except Exception:
                 dead.append(ws)
         for ws in dead:
@@ -89,7 +105,7 @@ def create_app(store: SessionStore | None = None, llm: LLM | None = None, purge_
                 await asyncio.sleep(purge_every)
                 store.purge()
                 if room.msgs and not room.clients and time.time() * 1000 - room.msgs[-1]["t"] > ROOM_STALE_MS:
-                    room.msgs.clear()
+                    room.clear()
         task = asyncio.create_task(janitor())
         yield
         task.cancel()
@@ -233,19 +249,31 @@ def create_app(store: SessionStore | None = None, llm: LLM | None = None, purge_
                     d = json.loads(await ws.receive_text())
                 except ValueError:
                     continue
-                if d.get("type") == "msg" and d.get("side") in ("A", "B") and str(d.get("x", "")).strip():
-                    room.msgs.append({"t": int(time.time() * 1000), "side": d["side"], "x": str(d["x"])[:500]})
+                kind, side = d.get("type"), d.get("side")
+                if kind == "msg" and side in ("A", "B") and str(d.get("x", "")).strip():
+                    room.msgs.append({"t": int(time.time() * 1000), "side": side, "x": str(d["x"])[:500],
+                                      "draft_ms": _ms(d.get("draft_ms")), "wait_ms": _ms(d.get("wait_ms"))})
                     del room.msgs[:-400]
                     await room.broadcast()
-                elif d.get("type") == "reset":
-                    room.msgs.clear()
+                elif kind == "deleted" and side in ("A", "B"):        # typed something, then deleted it
+                    room.msgs.append({"t": int(time.time() * 1000), "side": side, "x": "", "deleted": True,
+                                      "chars": max(0, min(2000, int(d.get("chars") or 0)))})
+                    del room.msgs[:-400]
+                    await room.broadcast()
+                elif kind == "typing" and side in ("A", "B"):
+                    await room.broadcast(json.dumps({"type": "typing", "side": side, "on": bool(d.get("on"))}))
+                elif kind == "react" and d.get("e") in REACTIONS:
+                    room.reacts[d["e"]] = room.reacts.get(d["e"], 0) + 1
+                    await room.broadcast(json.dumps({"type": "react", "e": d["e"], "counts": room.reacts}))
+                elif kind == "reset":
+                    room.clear()
                     await room.broadcast()
         except WebSocketDisconnect:
             pass
         finally:
             room.clients.discard(ws)
             if not room.clients:
-                room.msgs.clear()          # everyone left: the session is over, so the chat is gone
+                room.clear()          # everyone left: the session is over, so the chat is gone
             else:
                 await room.broadcast()
 

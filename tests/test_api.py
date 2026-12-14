@@ -156,3 +156,30 @@ def test_gemini_provider_uses_openai_compatible_endpoint(monkeypatch):
     assert out == "hi from gemini" and llm.info()["vision"]
     assert seen["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     assert seen["headers"]["Authorization"] == "Bearer k" and seen["json"]["model"] == "gemini-flash-latest"
+
+
+def test_live_room_typing_drafts_and_reactions(setup):
+    c, *_ = setup
+    with c.websocket_connect("/ws/room") as a, c.websocket_connect("/ws/room") as b:
+        a.receive_json(); a.receive_json(); b.receive_json()
+
+        def next_of(ws, kind):
+            while True:
+                m = ws.receive_json()
+                if m["type"] == kind:
+                    return m
+
+        a.send_json({"type": "typing", "side": "A", "on": True})
+        assert next_of(b, "typing") == {"type": "typing", "side": "A", "on": True}
+        a.send_json({"type": "deleted", "side": "A", "chars": 23})
+        st = next_of(b, "state")
+        assert st["msgs"][-1]["deleted"] is True and st["msgs"][-1]["chars"] == 23
+        a.send_json({"type": "msg", "side": "A", "x": "hey", "draft_ms": 9000, "wait_ms": 45000})
+        st = next_of(b, "state")
+        assert st["msgs"][-1]["draft_ms"] == 9000 and st["msgs"][-1]["wait_ms"] == 45000
+        b.send_json({"type": "react", "e": "🚩"})
+        r = next_of(a, "react")
+        assert r["counts"] == {"🚩": 1}
+        b.send_json({"type": "react", "e": "not-an-emoji"})       # ignored
+        b.send_json({"type": "reset"})
+        assert next_of(a, "state")["reacts"] == {}

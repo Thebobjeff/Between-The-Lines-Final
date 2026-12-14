@@ -17,6 +17,12 @@ Upload a text conversation and a co-pilot (an alien, your best friend, and more)
 - **Header tucks away.** After you scroll, the header slides up and a small Menu button brings it back.
 - **Red-flag verdict.** If the other person sends 3 or more insults or "shut up"s, every co-pilot drops the cheerful tone, says it plainly, and points to support.
 - **Smarter warmth and short chats.** Insults and pressure words now count against warmth, and chats that cover less than 2 hours get a snapshot instead of a made-up trend.
+- **Sayings.** Jamal now drops classic sayings ("God don't like ugly", "every shut eye ain't sleep", "closed mouth don't get fed"), and Maria has wholesome exclamations ("Holy cow!", "Hold your horses!", "Aw, fiddlesticks"). Both stay serious on red-flag chats.
+- **Feels like a real conversation.** "▶ Replay it" plays the chat back with typing bubbles, "…typing, stops, typing again" moments and time skips ("⏩ 2.1 h later"). Long gaps say "Left on read for 2.1 h", and your last message shows Delivered or Read.
+- **Drafts and playing it cool.** In Live chat and the Live room, typing something and deleting it shows up as a ghost bubble ("typed 21 characters… then deleted it"), and messages show "⏳ waited 45s before typing" and "✍️ typed for 12s". Deleted drafts are shown but never scored.
+- **Audience interaction.** The Live room shows who's typing in real time, the audience can react (🚩 💚 👀 😂 🔥) with emoji floating over the chat, and "📽 Audience view" turns the page into a projector screen.
+- **Chat stats on the chat.** Messages, typical reply time, longest time left on read, deleted drafts and "played it cool" counts for each side.
+- **Bestie, CEO energy.** Bestie now talks like an over-caffeinated LinkedIn hype girl ("Time to circle back 💪", "Growth opportunity!").
 - **Nerd page.** A built-in page that explains every formula, threshold and rule, plus the raw numbers for the chat on screen.
 
 ## What's new in v3

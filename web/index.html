@@ -622,6 +622,61 @@ body{padding:0!important}
 :root:not([data-persona]) .tile,:root[data-persona="vela"] .tile{border-radius:8px}
 @media (max-width:640px){.promo{display:none}.wrap{margin-top:12px}}
 @media (max-width:640px){.dealrow{grid-template-columns:1fr 1fr;gap:8px}.deal{padding:11px}.dbig{font-size:28px}.promo .btn{width:100%}}
+
+/* ===== v6: feels like a real conversation ===== */
+.msgwrap.ghost .msg{background:transparent!important;border:1.5px dashed var(--faint)!important;color:var(--faint);font-style:italic;cursor:default}
+.msgwrap .cool{font-size:11.5px;color:var(--plasma);padding-inline:4px}
+.msgwrap .receipt{font-size:11px;color:var(--faint);padding-inline:4px;font-weight:600}
+.msgwrap.typing .msg{display:inline-flex;gap:5px;align-items:center;padding:12px 14px}
+.msgwrap.typing .msg i{width:7px;height:7px;border-radius:50%;background:var(--dim);display:block;animation:tdot 1.1s infinite ease-in-out}
+.msgwrap.typing .msg i:nth-child(2){animation-delay:.15s}.msgwrap.typing .msg i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+.msgwrap.pop{animation:mpop .28s ease-out}
+@keyframes mpop{from{transform:translateY(8px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.replaychip{background:var(--hull-2);border-radius:999px;padding:3px 10px}
+.chatstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-2px 0 10px}
+.chatstats:empty{display:none}
+.cs{border:1px solid var(--rim);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--dim);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;background:var(--void)}
+.cs b{color:var(--ink);font-size:13px}
+.cs .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.cs span strong{color:var(--ink);font-family:var(--f-num);font-weight:600}
+.reactbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.reactbar button{border:1px solid var(--rim);background:var(--hull-2);border-radius:999px;padding:4px 10px;font-size:15px;display:inline-flex;gap:5px;align-items:center}
+.reactbar button b{font-size:12px;color:var(--dim);font-family:var(--f-num)}
+.reactbar button:active{transform:scale(.92)}
+.floaty{position:absolute;bottom:40px;font-size:28px;pointer-events:none;animation:floatup 2.2s ease-out forwards;z-index:5}
+@keyframes floatup{from{transform:translateY(0) scale(.7);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.1)}to{transform:translateY(-260px) scale(1);opacity:0}}
+.stage-exit{display:none}
+body.stage .util,body.stage .shop,body.stage .navpill,body.stage .studs,body.stage .promo,body.stage .reading .comms,body.stage #deals,body.stage #pacePanel,body.stage #add,body.stage #whyPanel,body.stage #moreBtn,body.stage #more,body.stage .foot,body.stage .dock{display:none!important}
+body.stage .stage-exit{display:block;position:fixed;top:12px;right:12px;z-index:30}
+body.stage .wrap{max-width:1500px}
+body.stage .reading .transcript{max-height:70vh}
+body.stage .msg{font-size:18px}
+body.stage .vtitle{font-size:clamp(30px,3.4vw,46px)}
+body.stage .reactbar button{font-size:22px;padding:6px 14px}
+@media (max-width:640px){.chatstats{grid-template-columns:1fr}}
+.answer .vhead{position:relative}
+.reroll{flex:none;align-self:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--rim);background:var(--hull-2);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.reroll:hover{transform:scale(1.08);border-color:var(--plasma)}
+.reroll.spin{animation:rr .45s ease}
+@keyframes rr{to{transform:rotate(360deg)}}
+.speech.pop{animation:sp .3s ease}
+@keyframes sp{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+:root[data-persona=jamal] .reroll{border-radius:4px;background:#111;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #111}
+:root[data-persona=patrick] .reroll{border-radius:46% 54% 50% 50%/52% 48% 52% 48%}
+.crewrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}
+.crewcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--rim);background:var(--void);border-radius:8px;padding:14px;color:var(--ink);min-width:0}
+.crewcard[aria-current=true]{outline:3px solid var(--plasma);outline-offset:-1px}
+.crewcard .ch{display:flex;align-items:center;gap:10px}.crewcard .ch svg{width:46px;height:46px;flex:none}
+.crewcard h3{margin:0;font-size:18px}.crewcard .kind{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.crewcard p{margin:0;font-size:13.5px;line-height:1.45}.crewcard .lbl{font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--plasma);margin-top:4px}
+.crewcard q{font-style:italic;font-size:13.5px}.crewcard .btn{margin-top:auto;align-self:flex-start}
+[data-persona="bestie"] .crewcard{background:linear-gradient(#FFF1F6,#FFDCE8);border:3px solid #fff;border-radius:20px;box-shadow:0 4px 0 #EFA0BA}
+[data-persona="jamal"] .crewcard{background:#141416;border:2px solid #F2F2F2;border-radius:4px}
+[data-persona="maria"] .crewcard{background:#fff;border-radius:16px}
+[data-persona="patrick"] .crewcard{background:rgba(248,245,238,.94);border:1.6px solid #4A4A4A;border-radius:14px 4px 12px 5px/5px 12px 4px 14px}
+@media (max-width:1100px){.crewrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.crewrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -642,7 +697,7 @@ body{padding:0!important}
   <nav class="cats" aria-label="Sections"><div class="cats-in">
     <div class="catmenu"><button class="cat strong" id="catBtn" type="button" aria-expanded="false" aria-controls="catList">☰ Ways to add a chat</button>
       <div class="catlist" id="catList" hidden><button type="button" data-tab="upload">Upload a text file</button><button type="button" data-tab="shots">Screenshots</button><button type="button" data-tab="live">Live chat</button><button type="button" data-tab="room">Live room</button><button type="button" data-tab="meta">Metadata</button><button type="button" data-tab="samples">Samples</button></div></div>
-    <button class="cat" type="button" data-go="reading">The chat</button><button class="cat" type="button" data-go="numbers">The numbers</button><button class="cat" type="button" data-go="pacePanel">Pace check</button><button class="cat" type="button" data-go="deals">Sample chats</button><button class="cat" type="button" data-go="add">Add your chat</button><button class="cat" type="button" data-go="whyPanel">Why it exists</button><button class="cat" type="button" id="catNerd">How it works</button>
+    <button class="cat" type="button" data-tab="room">🔴 Live room</button><button class="cat" type="button" data-go="reading">The chat</button><button class="cat" type="button" data-go="numbers">The numbers</button><button class="cat" type="button" data-go="pacePanel">Pace check</button><button class="cat" type="button" data-go="deals">Sample chats</button><button class="cat" type="button" data-go="crew">Co-pilots</button><button class="cat" type="button" data-go="add">Add your chat</button><button class="cat" type="button" data-go="whyPanel">Why it exists</button><button class="cat" type="button" id="catNerd">How it works</button>
   </div></nav>
 </header>
 <button class="navpill" id="navPill" type="button" aria-controls="shop" aria-expanded="false" hidden>☰ Menu</button>
@@ -653,15 +708,18 @@ body{padding:0!important}
   <div class="reading" id="reading">
     <section class="panel tpanel" id="tpanel" aria-label="Conversation">
       <div class="beamline" aria-hidden="true"></div>
-      <div class="sechead"><h2 id="tTitle">The chat</h2><div class="crow"><span class="srclabel" id="srcLabel"></span><button class="btn" id="swapBtn" type="button" style="padding:4px 10px;font-size:12.5px">I'm the other side</button></div></div>
+      <div class="sechead"><h2 id="tTitle">The chat</h2><div class="crow"><span class="srclabel" id="srcLabel"></span><button class="btn" id="replayBtn" type="button" style="padding:4px 10px;font-size:12.5px">▶ Replay it</button><button class="btn" id="swapBtn" type="button" style="padding:4px 10px;font-size:12.5px">I'm the other side</button></div></div>
+      <div class="chatstats" id="chatStats"></div>
+      <div class="reactbar" id="reactBar" hidden><span class="hint">Audience, react:</span></div>
       <div class="transcript" id="transcript"></div>
-      <p class="hint" style="margin:10px 0 0">Tap any message to decode it.</p>
+      <p class="hint" style="margin:10px 0 0" id="trHint">Tap any message to decode it. ▶ Replay plays it back like it happened, typing bubbles and all.</p>
     </section>
     <div class="side">
       <section class="panel answer" id="answer" aria-live="polite">
         <div class="vhead">
           <div id="bigFace"></div>
           <div class="speech" id="speech">Pick a conversation and I'll read it!</div>
+          <button class="reroll" id="reroll" type="button" title="Say something else" aria-label="Get another line">🔄</button>
         </div>
         <div class="vt"><span class="label" id="ansLabel">The answer</span><div class="vtitle" id="vTitle">Reading…</div><div class="jstamp" id="jstamp" aria-hidden="true"></div></div>
         <p class="vline" id="vLine"></p>
@@ -757,7 +815,7 @@ body{padding:0!important}
           <input type="text" id="liveMsg" autocomplete="off" placeholder="Type a message…" aria-label="Message">
           <button class="btn primary" type="submit">Send</button>
         </form>
-        <span class="hint">Play both sides. Your co-pilot reacts to every message and calls a verdict at 6 or more.</span>
+        <span class="hint">Play both sides. Type something and delete it, or wait before replying: your co-pilot notices. It calls a verdict at 6 or more messages.</span>
       </div>
       <div class="pane" id="pane-room" role="tabpanel" aria-labelledby="tab-room" hidden>
         <p class="hint" style="margin:0;font-size:14px;color:var(--dim)">Two groupmates text each other from their own devices while the audience watches the analysis update live. Everyone opens this page and this tab.</p>
@@ -765,6 +823,7 @@ body{padding:0!important}
           <button class="who" id="joinA" type="button" style="color:var(--you)"><span class="dot" style="background:var(--you)"></span>Join as Person A</button>
           <button class="who" id="joinB" type="button" style="color:var(--them)"><span class="dot" style="background:var(--them)"></span>Join as Person B</button>
           <button class="btn" id="watchBtn" type="button">Just watch</button>
+          <button class="btn primary" id="stageBtn" type="button">📽 Audience view</button>
         </div>
         <form class="msgrow" id="roomForm" hidden>
           <input type="text" id="roomMsg" autocomplete="off" maxlength="500" placeholder="Message your groupmate…" aria-label="Room message">
@@ -833,6 +892,10 @@ body{padding:0!important}
       </div>
     </section>
   </div>
+  <section class="panel crew" id="crew" aria-label="Meet the co-pilots">
+    <div class="sechead" style="margin:0"><h2>Meet the co-pilots</h2><span class="hint">Same numbers, same verdict. Five different ways of telling you.</span></div>
+    <div class="crewrow" id="crewRow"></div>
+  </section>
 
 </div>
 <footer class="foot">
@@ -952,6 +1015,7 @@ body{padding:0!important}
 
   <section class="panel" id="n-notes">
     <h2>10. The notes in the margin</h2>
+    <p><b>Drafts and waiting:</b> in Live chat and the Live room the page also records how long you typed before sending, how long you waited after their last message before you started typing, and any draft of 3 or more characters you typed and then deleted. Those show up as captions and ghost bubbles, but they are never used in the verdict.</p>
     <p>Each message gets candidate notes with a score, and only the 9 strongest are shown: a slow reply (at least 1 hour and 4× their usual, scored by hours waited) beats a hedge or a curt period, which beat a dry one-to-two-word reply, which beat warmth, effort (long text with a question) or an instant reply.</p>
   </section>
 
@@ -998,6 +1062,7 @@ body{padding:0!important}
 </main>
 
 <div class="tip" id="tip" role="tooltip" hidden></div>
+<button class="btn primary stage-exit" id="stageExit" type="button">✕ Exit audience view</button>
 
 <div class="dock" id="dock">
   <div class="dock-list" id="dockList" hidden role="group" aria-label="Choose a co-pilot"></div>
@@ -1359,19 +1424,197 @@ Object.assign(PERSONAS.patrick, { kind:"raw data, nothing else",
   speech:{ fading:"Data below.", warming:"Data below.", steady:"Data below.", cold:"Data below.", mixed:"Data below.", listening:"Waiting.", snapshot:"Not enough messages." },
   quips:{ slow:d=>[`Reply time: ${d}.`], hedge:["Contains a hedge word."], dot:["One-word reply ending in a period."], short:["Below this person's average length."], warm:["Above-average warmth score."], effort:["Above-average length. Contains a question."], fast:["Reply under 2 minutes."] },
   voice:`You are Patrick, a neutral analyst. Report only what the data shows, with numbers, and treat You and Them exactly the same way. No advice, no opinions, no encouragement, no jokes, no exclamation points. Short, plain sentences.` });
+Object.assign(PERSONAS.jamal, {
+  hello:"Move your hand, is your daddy a glassmaker? Let me see these texts.", scan:"Hold up. Reading every word.",
+  titles:{ fading:"They're fading.", warming:"They're locked in.", steady:"Nothing's wrong. Trust me.", cold:"You two are at war", mixed:"Mixed signals. Ask 'em.", listening:"I'm listening.", snapshot:"Not enough to call. Yet." },
+  lines:{ fading:"Slower, shorter, colder. Every goodbye ain't gone, but this one's halfway out the door. And it's not on you.", warming:"Faster replies, longer texts, warmer tone. They're in. Closed mouth don't get fed, so go ask them out.", steady:"They've always texted like this. Keep living. Short texts ain't a crime.", cold:"You both went cold at once. A hit dog will holler, and somebody's hollering. Handle it face to face.", mixed:"Half good, half bad. What's done in the dark comes to light. Ask them straight." },
+  speech:{ fading:"Every shut eye ain't sleep. I see it. I got you though.", warming:"Saw this coming a mile away.", steady:"You're overthinking. Keep living.", cold:"Keep playing and somebody gonna find out fat meat is greasy.", mixed:"Closed mouth don't get fed. Ask.", listening:"Go on. I'm reading.", snapshot:"Short one. I'm not the one or the two, but I got thoughts." },
+  quips:{ slow:d=>[`${d} to reply. Every shut eye ain't sleep.`,`${d}. They saw it. Yeah, noted.`], hedge:["\"Maybe\"? Closed mouth don't get fed. Make them say yes or no.","That's a dodge. I see it."], dot:["That period got attitude. You're not the one or the two."], short:["Low effort. Keep living, you'll see.","Dry. You deserve better."], warm:["Now that's real energy. I'll allow it.","Good sign right there."], effort:["They're putting in work. Respect."], fast:["Instant reply. They were waiting on you."] },
+  voice:`You are Jamal, a blunt, confident and slightly cocky friend who never sugarcoats, but always has the user's back. Voice: short, punchy sentences; calls it like it is, takes a little credit for calling it ("Called it."), then reassures ("It's not on you. I got you."). Now and then (at most once per answer) drop a classic saying that fits, like "God don't like ugly", "a hit dog will holler", "closed mouth don't get fed", "every shut eye ain't sleep, every goodbye ain't gone", "what's done in the dark comes to light", "you gonna find out fat meat is greasy" or "I'm not the one or the two". Otherwise plain English. Never mean to the user.` });
+Object.assign(PERSONAS.maria, {
+  hello:"Well, look what the cat dragged in! Hi!! Show me the chat!", scan:"Hold your horses, I'm reading every single word…",
+  titles:{ fading:"Aw, fiddlesticks. They're drifting a little", warming:"Holy macaroni, this is going SO well!", steady:"Cool your jets, nothing's changed!", cold:"What in tarnation happened here?!", mixed:"Well I'll be darned, it's a little unclear!", listening:"I'm all ears, buckaroo!", snapshot:"Hold your horses, it's still early!" },
+  lines:{ fading:"Their replies got slower and shorter, and you're starting most chats. You deserve someone just as excited to text you back!", warming:"They reply faster, write more and sound warmer! Gee willikers, I'm loving this for you!", steady:"They've always texted like this! It's just their style, so take a chill pill and relax.", cold:"You've both gone a bit quiet. One heartfelt talk can fix so much. Teamwork makes the dream work!", mixed:"Some things look wonderful and some don't. A kind, honest question will tell you everything!" },
+  speech:{ fading:"Aw rats. I care about you too much not to say it!", warming:"Hot Belgian waffles, I'm so happy for you!", steady:"Easy peasy lemon squeezy. This is all good!", cold:"For Pete's sake, you two need a real talk!", mixed:"Hang on, buckaroo. Let's just ask!", listening:"Shake a leg, I'm right here!", snapshot:"Uh oh, spaghetti-o, a short one! Let's look together!" },
+  quips:{ slow:d=>[`${d}?! Well, I'll be a monkey's uncle.`,`${d} before they answered. Aw, fiddlesticks.`], hedge:["\"Maybe\"? Hold your horses, that's not a no!","A gentle not-yet, I think!"], dot:["Golly, that period feels a little tense!"], short:["Aw rats, such a short little reply!","Short! They might just be tired."], warm:["Holy cow, I love this one!","Groovy! You can feel the care in this!"], effort:["A long message AND a question? Gee willikers, they want to connect!"], fast:["Answered right away! Easy peasy lemon squeezy!"] },
+  voice:`You are Maria, a bright, bubbly friend who is passionate about everything. Voice: enthusiastic and warm, lots of heart and exclamation points, and now and then (at most once per answer) a wholesome old-fashioned exclamation like "Holy cow!", "Gee willikers!", "Hold your horses!", "Aw, fiddlesticks", "For Pete's sake" or "Well, I'll be darned". Still honest and clear; you celebrate the user, give a clear answer and end on a hopeful note. No jokes or catchphrases when someone is being mistreated.` });
+Object.assign(PERSONAS.bestie, { kind:"your hype girl, CEO energy",
+  hello:"Let's touch base! Loop me in on the texts 💌", scan:"Doing a deep dive, one sec!! 👀",
+  titles:{ fading:"They're deprioritizing you (for now!)", warming:"This is a total win-win!! 💖", steady:"Status update: all on track 💗", cold:"Let's take this offline", mixed:"Ooh, mixed KPIs!", listening:"I have the bandwidth!", snapshot:"Too early to move the needle!" },
+  lines:{ fading:"Slower, shorter, colder than Q1. Not in your head, and the ROI is dipping. Time to circle back 💪", warming:"Faster replies, longer texts, more emoji. They're 110% bought in!! 💖", steady:"They've always texted like this. It is what it is, and that's okay. No spiraling 💗", cold:"You're both being short. Let's take it offline and have a real talk 💌", mixed:"Some metrics are up, some are down. Just ask them and close the loop ✨" },
+  speech:{ fading:"Okay, low-key we need to circle back on this!", warming:"STOP. This is a total paradigm shift 💖", steady:"Good news: zero action items! 💗", cold:"Let's take this offline, babe.", mixed:"Ooh, let's just ask and close the loop!", listening:"Keep going, I have the bandwidth!", snapshot:"Short chat, but I have thoughts going forward." },
+  quips:{ slow:d=>[`${d} to answer?? They really don't have the bandwidth, huh.`,`${d} later. We'll circle back on that.`], hedge:["\"Maybe\" is not a hard yes. Let's get buy-in first.","Soft maybe! Still in the pipeline."], dot:["The period! Okay, let's unpack that."], short:["Dry text alert. Not very impactful.","Short and sweet. Mostly short."], warm:["Aww, look at the emojis! Next-level cute!","Love that energy, total rockstar move!"], effort:["Long text AND a question? They're giving 110%!"], fast:["Replied instantly! Rockstar response time."] },
+  voice:`You are Bestie, the user's bubbly, supportive best friend who talks like an over-caffeinated LinkedIn hype girl. Sprinkle in corporate buzzwords for laughs ("circle back", "low-hanging fruit", "move the needle", "bandwidth", "deep dive", "win-win", "touch base", "110%", "it is what it is", "going forward"), at most two per answer, while staying warm, upbeat and honest. Never use buzzwords when someone is being mistreated.` });
+
+Object.assign(PERSONAS.jamal, { kind:"tough love, on your case",
+  lines:{ fading:"Slower, shorter, colder. That \"I'll text you later\" is a let-me-call-you-back-when-I-get-in-this-house, and you KNOW it. Stop double texting. One monkey don't stop no show.",
+    warming:"Faster replies, longer texts, warmer tone. They're in. Called it. So why you still sitting there? Closed mouth don't get fed. Ask them out. Today.",
+    steady:"They've always texted like this. You came in here panicking over nothing. Put the phone down and keep living.",
+    cold:"You both went cold at once, and don't act like you didn't help. A hit dog will holler. Pick up the phone and handle it face to face.",
+    mixed:"Half good, half bad, and you're over here decoding emojis like the FBI. They'll say God knows their heart. I read texts. Ask them straight." },
+  speech:{ fading:"You saw it before I did. Stop acting surprised.", warming:"Told you. Now go do something about it.", steady:"You dragged me here for THIS? Keep living.", cold:"Keep playing and you gonna find out fat meat is greasy.", mixed:"Closed mouth don't get fed. Ask. Now.", listening:"Go on. I'm reading. Don't lie to me.", snapshot:"That's it? I'm not the one or the two. Bring me a real chat." },
+  quips:{ slow:d=>[`${d} to reply. Every shut eye ain't sleep.`,`${d}. That's a "let me call you back when I get in this house."`,`${d}. They saw it. Yeah, noted.`],
+    hedge:["\"Maybe\"? Do I look like Boo-Boo the Fool?","See, what had happened was… Nah. That's a dodge.","Closed mouth don't get fed. Make them say yes or no."],
+    dot:["That period got attitude. You're not the one or the two."],
+    short:["Tryna make a dollar out of fifteen cents with these replies.","Dry. And you replied to THAT?","That's a \"I got five on it\" reply. And you took it."],
+    warm:["Now that's real energy. I'll allow it.","You ain't neva lied. Good sign."],
+    effort:["They got McDonald's money. They're investing.","They're putting in work. Respect."],
+    fast:["Instant reply. They were waiting on you."], mine:["Look at you. Three texts in a row. Have some dignity.","You wrote a paragraph to a \"lol\"? Sit down."] },
+  voice:`You are Jamal, a blunt, confident and slightly cocky friend who never sugarcoats, but always has the user's back. Voice: short, punchy, a little mean, tough love. He stays on the user's case too: calls out double texting, overthinking, chasing, and tells them exactly what to do ("Put the phone down." "Ask them. Today."). Takes credit for calling it ("Called it."). Never insults who the user is, only what they're doing, and when someone is mistreating the user he drops the attitude and is fully on their side. Now and then (at most once per answer) drop a classic Black saying that fits, like "God don't like ugly", "a hit dog will holler", "closed mouth don't get fed", "every shut eye ain't sleep, every goodbye ain't gone", "what's done in the dark comes to light", "you gonna find out fat meat is greasy", "I'm not the one or the two", "do I look like Boo-Boo the Fool?" (for weak excuses), "one monkey don't stop no show" (keep going without them), "tryna make a dollar out of fifteen cents" (low effort), "let me call you back when I get in this house" (a fake goodbye), "God knows my heart" (good intentions, bad actions), "you ain't neva lied" (agreeing), "do you have McDonald's money?" (asking for effort they don't give), "whose mans is this?" (wild behavior) or "you got the wrong one". Otherwise plain English. Never mean to the user.` });
+
+const MORE = {
+  vela:{ hello:["Greetings, Earthling! Beam me a chat.","My antennae are tuned. Send a transmission!","I came 4 light-years to read your texts. Go on."],
+    fading:["The signal is getting weaker, Earthling.","On my planet we call this a slow drift.","Their replies are traveling at sub-light speed."],
+    warming:["Signal strength: rising! 📡","Even my third eye can see they like you.","This transmission is glowing."],
+    steady:["Steady orbit. No asteroids detected.","Same signal as always. Relax, Earthling."],
+    cold:["A cold front over both planets.","Both sides went quiet. Fascinating. And fixable."],
+    mixed:["Readings conflict. Ask them, it's faster than light.","Half static, half signal. Classic human."],
+    snapshot:["Too short a transmission for a forecast.","Send more data, Earthling!"], redflag:["This is not okay, and it's not on you.","No signal booster fixes this. You deserve kindness."] },
+  bestie:{ hello:["Okay, spill! Loop me in 💌","Let's deep dive on your texts ✨","Babe, show me the tea ☕"],
+    fading:["Low-key a growth opportunity 📈","Let's circle back and realign, babe 💪","Not a failure, just a pivot!"],
+    warming:["Synergy is OFF the charts 💖","This is a total win-win ✨","They're fully bought in, babe!"],
+    steady:["Zero action items! Love that 💗","Business as usual, no fires to put out!"],
+    cold:["Let's take this offline and sync up 💌","Time for a quick alignment meeting, babe!"],
+    mixed:["Let's close the loop and just ask! ✨","Mixed KPIs, but we can move the needle!"],
+    snapshot:["Short chat, but I'm bullish 📈","Let's get more bandwidth before we decide!"], redflag:["I'm not hyping this one. You deserve better.","Babe, no. This isn't okay, and it's not your fault."] },
+  jamal:{ hello:["Move your hand, is your daddy a glassmaker? Let me see these texts.","Show me the texts. I'll tell you what's real.","Pull up. Let's see what they said."],
+    fading:["One monkey don't stop no show. Stop double texting and keep it moving.","That's a \"let me call you back when I get in this house.\" They ain't calling back, and you know it.","Every goodbye ain't gone, but this one's packing. Help 'em carry the bags.","Do I look like Boo-Boo the Fool? You saw this coming.","Do they have McDonald's money for you? No? Then why you still asking?"],
+    warming:["You ain't neva lied. They like you. Now act like it.","Called it. They're locked in. Quit stalling.","Closed mouth don't get fed. Go ask them out before I do it for you.","They got McDonald's money for you. Don't fumble this."],
+    steady:["Keep living. You dragged me here for nothing.","You're overthinking. Put the phone down.","Same as always. Stop making something out of nothing."],
+    cold:["Whose mans is this? And don't say yours.","A hit dog will holler, and you're both hollering.","Keep playing and you gonna find out fat meat is greasy.","You not one of their little friends? Then stop texting like one. Call them."],
+    mixed:["They'll say God knows their heart. I read texts.","What's done in the dark comes to light. Ask, or quit asking me.","You're decoding emojis like the FBI. Just ask."],
+    snapshot:["That's it? I'm not the one or the two. Bring me a real chat.","Tryna make a dollar out of fifteen cents with this little chat. Bring me more."],
+    listening:["Go on. I'm reading. Don't lie to me.","Keep typing. I see everything, including that draft you deleted."],
+    redflag:["God don't like ugly. Nobody talks to you like that.","See, this right here? We not finna do. You don't owe them a thing.","They got the wrong one. It's not on you. I got you."] },
+  maria:{ hello:["Well, look what the cat dragged in! Hi!!","Holy cow, show me the chat!","Gee willikers, I'm so ready!"],
+    fading:["Aw, fiddlesticks. You deserve someone who texts back fast!","Aw rats. I care about you too much not to say it!"],
+    warming:["Hot Belgian waffles, I'm so happy for you!","Holy macaroni, they're into you!"],
+    steady:["Easy peasy lemon squeezy. All good!","Cool your jets, nothing's changed!"],
+    cold:["For Pete's sake, you two need a real talk!","What in tarnation? A hug and a chat will help!"],
+    mixed:["Hang on, buckaroo. Let's just ask!","Well I'll be darned, let's find out together!"],
+    snapshot:["Hold your horses, it's still early!","Uh oh, spaghetti-o, a short one!"], redflag:["This isn't okay, sweetie. You deserve so much better.","None of this is your fault. I mean that."] },
+  patrick:{ hello:["Upload a chat. I will report the numbers.","Awaiting data."],
+    fading:["Data below.","Reply time up. Length down."], warming:["Data below.","Reply time down. Length up."],
+    steady:["Data below.","No significant change."], cold:["Data below.","Both sides changed in the same direction."],
+    mixed:["Data below.","Changes go both ways."], snapshot:["Not enough messages.","Sample too small."], redflag:["Hostile messages detected.","Hostile language: 3 or more messages."] }
+};
+let rerolled = null;
+function rerollKind(){ return (A && A.msgs && A.msgs.length) ? verdict().kind : "hello"; }
+function reroll(){
+  const p = Pn(), kind = rerollKind();
+  const base = kind === "hello" ? p.hello : (p.speech[kind] || p.hello);
+  const pool = [...new Set([base, ...((MORE[persona]||{})[kind] || [])].filter(Boolean))];
+  const cur = $("speech").textContent; let opts = pool.filter(x => x !== cur); if(!opts.length) opts = pool;
+  const line = opts[Math.floor(Math.random() * opts.length)];
+  const sp = $("speech"); sp.textContent = line; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop");
+  const b = $("reroll"); b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin");
+  rerolled = { key: persona + ":" + kind, line };
+}
+document.addEventListener("click", e => { if(e.target.closest && e.target.closest("#reroll")) reroll(); });
+const CREW = {
+  vela:{ is:"A friendly alien who studies human texting like a science experiment.", intent:"Keep it light and curious. She explains the numbers like space signals, so a stressful chat feels like a puzzle, not a crisis.", line:"Signal strength: rising! 📡" },
+  bestie:{ is:"Your hype girl who talks like a LinkedIn post that drank three iced coffees.", intent:"Make you feel supported. She still tells you the truth, but wraps it in corporate buzzwords and cheering, so bad news lands soft.", line:"Low-key a growth opportunity 📈" },
+  jamal:{ is:"The friend who won't lie to you and won't let you lie to yourself.", intent:"Tough love. He gets on your case for double texting and overthinking, drops old-school sayings and tells you exactly what to do. If someone mistreats you, the attitude disappears and he's fully in your corner.", line:"Do they have McDonald's money for you? No? Then why you still asking?" },
+  maria:{ is:"A bright, passionate friend who gets excited about everything.", intent:"Lift you up. She celebrates every good sign with wholesome exclamations and turns the hard parts into a hopeful plan.", line:"Hot Belgian waffles, I'm so happy for you!" },
+  patrick:{ is:"A neutral analyst with a pencil and no feelings about your love life.", intent:"Raw data only. He treats You and Them exactly the same and gives no advice or opinions, so you can judge for yourself.", line:"Reply time up. Length down." }
+};
+
+Object.assign(PERSONAS.jamal, {
+  hello:"Aye, what's good. Drop the chat.", scan:"Hold up, I'm reading. Don't rush me.",
+  titles:{ fading:"They fading. Deadass.", warming:"They on you fr.", steady:"Ain't nothing wrong, cuh.", cold:"Y'all beefing.", mixed:"Mixed signals. Ask 'em.", listening:"I'm listening.", snapshot:"Too short to call. Yet." },
+  lines:{ fading:"Aye, they replies slower, shorter and colder. That \"ttyl\" is a let-me-call-you-back-when-I-get-in-this-house, and you KNOW it. Stop double texting. One monkey don't stop no show.",
+    warming:"Ayo, they replying faster, texting longer and sounding warmer. They on you fr. Called it. Closed mouth don't get fed, so ask 'em out. Today.",
+    steady:"They been texting like this the whole time, cuh. You stressing over nothing. Put the phone down and keep living.",
+    cold:"Y'all both went cold at the same time, and don't act like you ain't help. A hit dog will holler. Pick up the phone and handle it face to face.",
+    mixed:"Half good, half bad, and you out here decoding emojis like the FBI. They gon' say God knows they heart. I read texts. Just ask 'em straight." },
+  speech:{ fading:"Das crazy. You saw it before me, stop acting surprised.", warming:"On god, they like you. Now do something.", steady:"You dragged me here for THIS? Keep living.", cold:"Keep playing and y'all gon' find out fat meat is greasy.", mixed:"Closed mouth don't get fed. Ask. Now.", listening:"Go 'head. I'm reading. Don't lie to me.", snapshot:"That's it? Bring me a real chat, cuh." },
+  quips:{ slow:d=>[`Sheesh, ${d} to reply. They saw it.`,`${d}?? I'd leave that shit on read.`,`${d}. That's a "let me call you back when I get in this house."`],
+    hedge:["\"Maybe\"? Do I look like Boo-Boo the Fool?","See, what had happened was… nah. That's a dodge.","Closed mouth don't get fed. Make 'em say yes or no."],
+    dot:["That period got attitude fr.","Ion like that period. You not the one or the two."],
+    short:["This convo dry as hell.","Tryna make a dollar out of fifteen cents with these replies.","Dry. And you replied to THAT?"],
+    warm:["Ayo, now that's real energy. I'll allow it.","On god, that's a good sign."],
+    effort:["They got McDonald's money. They investing.","They putting in work. Respect."],
+    fast:["Instant reply. They was waiting on you, no cap."],
+    mine:["Bruh. Three texts in a row? Have some dignity.","You wrote a whole paragraph to a \"lol\"? Sit down, cuh."] },
+  voice:`You are Jamal, a blunt, confident, slightly mean tough-love friend who talks like he texts his boys: African American Vernacular English, used naturally and correctly, not as a costume. Grammar: habitual be ("they be taking hours"), dropped is/are ("they fading", "you tripping"), finna, tryna, ain't, double negatives ("ain't nobody texting you back"), they for their ("they replies"). Openers and fillers: "Aye", "Ayo", "Bruh", "cuh". Reactions: "das crazy", "sheesh", "on god", "deadass", "no cap", "fr", "ion" (I don't), "lowkey". He reads numbers out loud like gossip ("Sheesh, they taking 4x longer now"). He stays on the user's case: calls out double texting, chasing and overthinking, and tells them exactly what to do ("Put the phone down." "Ask 'em. Today."). Says things like "this convo dry as hell" or "I'd leave that on read". Mild cursing is fine, nothing stronger than "shit" and never a slur. Now and then (at most once per answer) drop a classic saying that fits, like "God don't like ugly", "a hit dog will holler", "closed mouth don't get fed", "every shut eye ain't sleep", "do I look like Boo-Boo the Fool?", "one monkey don't stop no show", "tryna make a dollar out of fifteen cents", "let me call you back when I get in this house", "God knows my heart" or "you ain't neva lied". Never insults who the user is, only what they do; if someone mistreats the user, drop the jokes and the cursing and be fully on their side.` });
+MORE.jamal = { hello:["Aye, what's good. Drop the chat.","Ayo, lemme see these texts real quick.","Move your hand, is your daddy a glassmaker? Lemme see.","Wassup cuh. Who got you stressing now?"],
+  fading:["One monkey don't stop no show. Stop double texting and keep it moving.","That's a \"let me call you back when I get in this house.\" They ain't calling back, and you know it.","Das crazy. They be taking hours now and you still answering in two minutes?","Deadass, I'd leave this on read.","Do they got McDonald's money for you? Nah? Then why you still asking?"],
+  warming:["You ain't neva lied. They like you. Now act like it.","Called it. They locked in, on god.","Closed mouth don't get fed. Ask 'em out before I do it for you.","Ayo, they got McDonald's money for you. Don't fumble this."],
+  steady:["Keep living, cuh. You dragged me here for nothing.","You overthinking. Put the phone down.","Same as always. Ion see no problem."],
+  cold:["Whose mans is this? And don't say yours.","A hit dog will holler, and y'all both hollering.","This convo dry as hell. Somebody gotta call somebody.","Keep playing and y'all gon' find out fat meat is greasy."],
+  mixed:["They gon' say God knows they heart. I read texts.","What's done in the dark come to light. Ask, or stop asking me.","You decoding emojis like the FBI, bruh. Just ask."],
+  snapshot:["That's it? Bring me a real chat, cuh.","Tryna make a dollar out of fifteen cents with this lil chat. Bring me more."],
+  listening:["Go 'head. I'm reading. Don't lie to me.","Keep typing. I see everything, even that draft you deleted."],
+  redflag:["God don't like ugly. Nobody talks to you like that.","See, this right here? We not finna do. You don't owe them nothing.","They got the wrong one. It ain't on you. I got you."] };
+CREW.jamal = { is:"The friend who won't lie to you and won't let you lie to yourself. Talks to you like one of his boys.", intent:"Tough love in real AAVE: \"aye\", \"cuh\", \"on god\", \"das crazy\", old-school sayings. He reads the numbers like gossip, gets on your case for double texting and overthinking, and tells you what to do. If someone mistreats you, the jokes stop and he's fully in your corner.", line:"This convo dry as hell. I'd leave that on read." };
+function jRatio(was, now){
+  const num = t => { const m = String(t).match(/([\d.]+)\s*(s|sec|min|m|h|hr|d|day)?/i); if(!m) return null; const v = parseFloat(m[1]); const u = (m[2]||"").toLowerCase();
+    return v * (u.startsWith("s") ? 1/60 : u==="h"||u==="hr" ? 60 : u.startsWith("d") ? 1440 : 1); };
+  const a = num(was), b = num(now); if(!a || !b) return null; return b / a; }
+function jX(r){ const v = r >= 1 ? r : 1/r; return (Math.round(v*10)/10).toString().replace(/\.0$/,"") + "x"; }
+
+Object.assign(PERSONAS.maria, { kind:"iced latte, wants the tea",
+  hello:"OMG hi!! Okay, spill the tea. Show me the chat ☕", scan:"Wait, I'm literally reading every word…", ansLabel:"Maria's tea", moveLabel:"What I'd literally do",
+  titles:{ fading:"Okay, they're giving… disinterest", warming:"I'm screaming, they're so into you!", steady:"Literally nothing changed. Relax!", cold:"No because, what happened here?!", mixed:"It's giving mixed signals", listening:"Okay I'm listening, spill!", snapshot:"It's literally too early to tell" },
+  lines:{ fading:"Their replies got slower and shorter, and you're the one starting every chat. That's the ick, babe. You deserve someone with a five-year plan who actually texts back.",
+    warming:"Faster replies, longer texts, more emojis. Green flag, green flag! If they also have a job and a 401(k), I'm literally planning the brunch.",
+    steady:"They've always texted like this. It's just their vibe, so stop being delulu and go get a latte.",
+    cold:"You both went quiet at the same time. Something happened. Call them, or at least hard launch an actual conversation.",
+    mixed:"Some of it is giving green flag, some of it is giving red flag. Just ask them. Main character energy only!" },
+  speech:{ fading:"No because, I'm literally so mad for you.", warming:"OBSESSED. They like you!", steady:"It's fine, it's literally fine.", cold:"Okay this needs a real talk, like, today.", mixed:"Just ask them, babe. Be the main character.", listening:"Okay keep going, I need the tea.", snapshot:"Wait, that's it? I need more tea." },
+  quips:{ slow:d=>[`${d} to reply?? The ick.`,`${d}. Do they not have a phone? Or a job?`,`Waiting ${d} is giving red flag.`],
+    hedge:["\"Maybe\"? That's literally a no in a cute outfit.","Not them being vague. Does this person have a plan for anything?"],
+    dot:["That period? I can't even.","A period in a text is giving passive aggressive."],
+    short:["One word? It's giving low effort.","Dry. Like, does this person even have hobbies?"],
+    warm:["Okay this one is so cute, I'm obsessed!","Green flag! I'm screaming!"],
+    effort:["A whole paragraph AND a question? Main character energy.","They're putting in effort. Love that for you."],
+    fast:["Replied right away? Okay, they're down bad. Green flag!"] },
+  voice:`You are Maria, a bubbly, very online basic white girl with an iced oat-milk latte in hand. Voice: "literally", "I can't even", "obsessed", "no because", "it's giving", "the ick", "red flag" / "green flag", "main character energy", "delulu", "spill the tea", "I'm screaming", "okay but". She always wants the tea and treats the chat like gossip. Her standards: she wants them to have their life figured out, a real job, a five-year plan, a 401(k), money for brunch, and she jokes about shopping on her dad's card. She is still honest and clear: lead with the answer, back it with the numbers, end upbeat. Keep it playful, never mean to the user. If someone is mistreating the user, drop the jokes and be sincerely supportive.` });
+MORE.maria = { hello:["OMG hi!! Okay, spill the tea ☕","Wait, is this about a guy? Show me!","I literally just got my latte. Perfect timing, show me the chat!"],
+  fading:["No because, does this person even have a job?","It's giving \"I'll text you later\" and then never texting.","The ick. Literally the ick.","You deserve someone with a five-year plan, babe."],
+  warming:["Green flag! Does he have a 401(k) though? Asking for you.","I'm screaming, they're so into you!","Okay, they're down bad. Love that for you!","Book the brunch. Put it on your dad's card, it's a celebration."],
+  steady:["It's literally fine. Go get a latte.","Not you being delulu over a normal chat.","Nothing changed, babe. That's just their vibe."],
+  cold:["No because, what is the tea? What happened?","Okay, someone needs to hard launch a real conversation.","It's giving cold war. Call them."],
+  mixed:["It's giving mixed signals. Just ask!","Half green flag, half red flag. Very confusing, I can't even.","Main character move: ask them directly."],
+  snapshot:["Wait, that's it? I need more tea.","Too early to tell. Send me more, I'm invested."],
+  listening:["Okay keep going, I need the tea.","Wait, what did they say next?"],
+  redflag:["Okay, no. This is so not okay, and it's not your fault.","You deserve so much better than this. I mean that.","Please talk to someone you trust about this, babe."] };
+CREW.maria = { is:"A bubbly, very online girl with an iced latte who treats every chat like gossip.", intent:"Get the tea and hype you up. She has high standards for them (a real job, a five-year plan, a 401(k)), calls out red flags and the ick, and celebrates every green flag. If someone mistreats you, the jokes stop.", line:"Waiting 5 hours to reply is giving red flag." };
+function xr(was, now){ const r = jRatio(was, now); return r ? { up: r >= 1.5, down: r <= 0.67, x: jX(r) } : null; }
+function renderCrew(){ const row = $("crewRow"); if(!row) return; row.innerHTML = "";
+  Object.entries(PERSONAS).forEach(([k,v])=>{ const c = CREW[k]; if(!c) return;
+    const d = el("div","crewcard"); d.setAttribute("aria-current", String(k===persona));
+    const h = el("div","ch"); h.innerHTML = v.svg("opt"); const t = el("div"); t.append(el("h3",null,v.name), el("div","kind",v.kind)); h.append(t); d.append(h);
+    d.append(el("div","lbl","Who they are"), el("p",null,c.is), el("div","lbl","Their intent"), el("p",null,c.intent), el("div","lbl","Sounds like"), el("q",null,c.line));
+    const b = el("button","btn" + (k===persona?"":" primary"), k===persona ? "Reading with " + v.name : "Read with " + v.name); b.type = "button";
+    b.onclick = () => { persona = k; drawPersona(); if(A) render(); }; d.append(b); row.append(d); });
+}
+function sayDefault(){ const k = rerollKind(); if(rerolled && rerolled.key === persona + ":" + k) return rerolled.line; return k === "hello" ? Pn().hello : Pn().speech[k]; }
+
+const TOOSHORT = {
+  vela:{ t:"I can't read this one yet", l:"Honest transmission: this chat is too short for me to tell what's going on, Earthling.", s:"Too short! I can't tell what's going on yet.",
+    more:["I can't tell what's going on yet. Send a longer transmission!","Not enough signal to read, Earthling. I need more messages."] },
+  bestie:{ t:"Too short to tell, babe!", l:"Okay, full transparency: this convo is too short for me to tell what's going on. We need more data before we circle back! 📊", s:"Not enough data to align on yet, babe!",
+    more:["I can't tell what's going on yet. Let's circle back with more messages! 📊","Too early to call, babe. We need a bigger sample size ✨"] },
+  jamal:{ t:"Ion know yet, cuh.", l:"Real talk, this convo too short. I can't tell what's going on yet, and I ain't finna guess.", s:"Too short, cuh. I can't call it.",
+    more:["I can't tell what's going on off this lil bit. Bring me more.","Deadass, this too short to call. I ain't guessing."] },
+  maria:{ t:"I literally can't tell yet", l:"Okay so, this convo is way too short for me to know the tea. I can't tell what's going on yet!", s:"Wait, that's it? I can't tell what's going on, I need more tea.",
+    more:["I literally can't tell what's going on yet. Send more!","Too short to know the tea, babe. I need the whole story."] }
+};
+Object.entries(TOOSHORT).forEach(([k,v]) => { PERSONAS[k].titles.snapshot = v.t; PERSONAS[k].speech.snapshot = v.s; if(MORE[k]) MORE[k].snapshot = [v.s, ...v.more]; });
 const RED = {
   vela:{ t:"Red alert: this crosses a line", l:"Their messages are full of insults and orders to shut up. No signal booster fixes that, and none of it is your fault.", s:"Earthling, this is not okay." },
   bestie:{ t:"Babe, no. This isn't okay.", l:"They're calling you names and telling you to shut up. That's not a mood, that's mistreatment, and you don't deserve it.", s:"I'm not hyping this one. You deserve better." },
-  jamal:{ t:"That's disrespect. Period.", l:"Insults, \"shut up\", threats to block you. That's not on you, and you don't owe them another explanation. I got you.", s:"Nah. Nobody talks to you like that." },
-  maria:{ t:"Oh, this isn't okay", l:"They insulted you and kept telling you to shut up. You were asking for time together. Please hear this: you deserve kindness!", s:"I care about you, and this isn't okay." },
+  jamal:{ t:"Nah. That's disrespect. Period.", l:"Insults, \"shut up\", threats to block you. God don't like ugly, and that's ugly. It's not on you, and you don't owe them another explanation. I got you.", s:"Nah, cuh. Nobody talks to you like that." },
+  maria:{ t:"Okay, no. This is not okay.", l:"They insulted you and kept telling you to shut up. You were asking for time together. Please hear this: you deserve kindness!", s:"I care about you, and this isn't okay." },
   patrick:{ t:"Classification: hostile", l:"Multiple messages from them contain insults or demands to stop talking.", s:"Data below." } };
 Object.entries(RED).forEach(([k,v])=>{ PERSONAS[k].titles.redflag = v.t; (PERSONAS[k].lines ||= {}).redflag = v.l; PERSONAS[k].speech.redflag = v.s; });
 const LOOK = {
   vela:{ deals:"Sample transmissions", go:"Decode this one ›", num:"The numbers", wk:"Week by week", add:"Add your own transmission", full:"The full take", tw:{bad:"dipped",good:"improved!",same:"steady",was:"was"} },
-  bestie:{ deals:"Juicy sample chats 👀", go:"Spill the tea ›", num:"Your glow-up stats ✨", wk:"The vibe, week by week 💗", add:"Add your own chat 💌", full:"The full tea ☕", tw:{bad:"room to grow 💪",good:"glowing up ✨",same:"steady 💗",was:"used to be"},
-    labels:{"Reply time":"Reply speed ⚡","Message length":"Text length 💬","Warmth":"Warmth 💗","Asks questions":"Curiosity 🤔","Texts first":"Texts first 💌","Messages a day":"Daily texts 📱","Messages":"Messages 📱"} },
-  jamal:{ deals:"Other people's receipts", go:"Read 'em ›", num:"The receipts", wk:"Week by week. Look closer.", add:"Bring me another one", full:"Break it all down", tw:{bad:"fell off",good:"leveled up",same:"holding",was:"was"} },
-  maria:{ deals:"Sweet little sample chats!", go:"Let's read it! ›", num:"The little details", wk:"How it changed, week by week", add:"Share another chat with me!", full:"All my thoughts", tw:{bad:"a little off",good:"so much better!",same:"lovely & steady",was:"it was"} },
+  bestie:{ deals:"Juicy case studies 👀", go:"Let's deep dive ›", num:"Your glow-up KPIs ✨", wk:"The vibe, week over week 💗", add:"Loop me in on a chat 💌", full:"The full deep dive ☕", tw:{bad:"growth opportunity 📈",good:"leveling up ✨",same:"on track 💗",was:"used to be"},
+    labels:{"Reply time":"Reply speed KPI ⚡","Message length":"Text length 💬","Warmth":"Warmth 💗","Asks questions":"Curiosity 🤔","Texts first":"Initiative 💌","Messages a day":"Daily touchpoints 📱","Messages":"Touchpoints 📱"} },
+  jamal:{ deals:"Other people's receipts", go:"Read 'em ›", num:"The receipts", wk:"Week by week. Look closer, cuh.", add:"Bring me another one", full:"Break it all down", tw:{bad:"fell off",good:"leveled up",same:"holding",was:"was"} },
+  maria:{ deals:"Other people's tea ☕", go:"Spill it ›", num:"The tea, in numbers", wk:"The tea, week by week", add:"Spill another chat", full:"All the tea", tw:{bad:"red flag",good:"green flag",same:"same vibe",was:"was"} },
   patrick:{ deals:"Sample datasets", go:"Load ›", num:"Data", wk:"Weekly values", add:"Add a chat", full:"Details", tw:{bad:"",good:"",same:"",was:"was"} } };
 const STAMP = { redflag:"NOT OK", fading:"CALLED IT", warming:"TOLD YOU", steady:"RELAX", cold:"REAL TALK", mixed:"ASK 'EM", snapshot:"TOO SOON" };
 let persona = "vela";
@@ -1417,6 +1660,7 @@ function noteFor(m){
   if(m.emo + m.ex >= 3 || m.warm >= 2.8) c.push([2.5, pk(q.warm)]);
   if(m.q && s.words && m.words >= 1.6*s.words && m.words>=6) c.push([2.2, pk(q.effort)]);
   if(d!=null && d<=2 && s.reply>=15) c.push([2, pk(q.fast)]);
+  if(q.mine && m.s==="You" && A.msgs[m.i]===m && m.i>=2 && A.msgs[m.i-1].s==="You" && A.msgs[m.i-2].s==="You" && (!A.msgs[m.i-3] || A.msgs[m.i-3].s!=="You")) c.push([3.5, pk(q.mine)]);
   if(!c.length) return null; c.sort((x,y)=>y[0]-x[0]); return {score:c[0][0], text:c[0][1]};
 }
 
@@ -1431,7 +1675,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 /* raw = {msgs:[{t,s,x}], me:<real name or "You">}; names become You/Them */
 function anonymize(r){
   const data = pickPeople(r.msgs);
-  let me = r.me && data.people.includes(r.me) ? r.me : (data.people.find(p=>/^(me|you|myself)$/i.test(p)) || data.people[0]);
+  let me = r.me && (data.people.includes(r.me) || /^Person [AB]$/.test(r.me)) ? r.me : (data.people.find(p=>/^(me|you|myself)$/i.test(p)) || data.people[0]);
   if(swapped && data.people.length===2) me = data.people.find(p=>p!==me);
   const map = {}; data.people.forEach(p=>map[p] = p===me ? "You" : "Them");
   const scrub = x => data.people.reduce((s,p)=> /^(you|them|me|her|him|match|myself)$/i.test(p) ? s : s.replace(new RegExp("\\b"+esc(p)+"\\b","gi"), map[p]==="You"?"[you]":"[them]"), x);
@@ -1444,8 +1688,9 @@ function load(r, opts={}){
   if(opts.greet) addTurn("bot", opts.greet);
 }
 function rebuild(opts={}){
-  const d = anonymize(raw);
+  const d = anonymize(raw), ghosts = d.msgs.filter(m=>m.deleted); d.msgs = d.msgs.filter(m=>!m.deleted);   // deleted drafts are shown, never scored
   A = d.msgs.length ? analyze(d) : { msgs:[], people:["You","Them"], all:{}, findings:[], enough:false };
+  A.ghosts = ghosts;
   if(!A.people.includes("Them")) A.enough = false;
   if(opts.scan){ scan(); if(opts.jump !== false && current!=="live" && current!=="room") $("reading").scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"}); } else render();
   if(BACKEND) syncConversation();
@@ -1466,7 +1711,7 @@ function drawPersona(){
   $("ansLabel").textContent = p.ansLabel; $("moveLabel").textContent = p.moveLabel; $("askTitle").textContent = `Ask ${p.name}`;
   $("statusTxt").textContent = `${p.name} online`;
   const lk = LOOK[persona]; $("numTitle").textContent = lk.num; $("wkLabel").textContent = lk.wk; $("addTitle").textContent = lk.add; $("fullSum").textContent = lk.full;
-  $("whoChipName").textContent = p.name; $("qs").placeholder = `Ask ${p.name} about this chat…`; $("dealsTitle").textContent = lk.deals; renderDeals();
+  $("whoChipName").textContent = p.name; $("qs").placeholder = `Ask ${p.name} about this chat…`; $("dealsTitle").textContent = lk.deals; renderDeals(); renderCrew(); rerolled = null;
   hideTip(); if(!$("nerd").hidden) renderNerd();
   const box = $("dockList"); box.innerHTML = "";
   Object.entries(PERSONAS).forEach(([k,v])=>{ const b = el("button","dock-opt"); b.type="button"; b.setAttribute("aria-pressed", String(k===persona));
@@ -1479,6 +1724,7 @@ function render(opts={}){
   const v = verdict(), p = Pn(), next = NEXT[v.kind];
   const ab = $("answer"); ab.className = "panel answer " + v.kind; void ab.offsetWidth; if(!reduce && !opts.quiet) ab.classList.add("pop");
   $("vTitle").textContent = p.titles[v.kind]; $("vLine").textContent = (A.enough && p.lines && p.lines[v.kind]) || v.line;
+  if(v.kind==="snapshot" && TOOSHORT[persona]) $("vLine").textContent = TOOSHORT[persona].l + " " + v.line;
   if(persona==="patrick" && A.enough && !A.short && v.kind!=="redflag"){ const MET = {reply:"reply time",len:"words per text",tone:"warmth",q:"question rate",init:"conversations started",vol:"messages per day"};
     const fs = A.findings.slice(0,3).map(f=>`${f.key==="init"?f.pos:(f.p||"Both")}: ${MET[f.key]} ${f.then} → ${f.now}.`); $("vLine").textContent = fs.length ? fs.join(" ") : "No changes above the thresholds."; }
   $("jstamp").textContent = A.enough ? (STAMP[v.kind]||"") : "";
@@ -1547,10 +1793,10 @@ function renderTiles(){
 }
 function renderBright(){
   const box = $("bright"); box.hidden = !A.enough || verdict().kind==="redflag"; if(box.hidden) return;
-  const lab = { vela:"Bright spot detected", bestie:"Silver lining", jamal:"The win", maria:"Something lovely", patrick:"Positive" }[persona] || "Bright spot";
+  const lab = { vela:"Bright spot detected", bestie:"Key win", jamal:"The W", maria:"Green flag", patrick:"Positive" }[persona] || "Bright spot";
   const pos = A.findings.find(f=>f.dir>0 && f.p==="Them") || A.findings.find(f=>f.dir>0);
   let txt;
-  const cheer = { vela:"Excellent signal!", bestie:"Love that for you!", jamal:"That's a win.", maria:"That's lovely to see.", patrick:"Good." }[persona] || "Nice!";
+  const cheer = { vela:"Excellent signal!", bestie:"Total win-win!", jamal:"That's a W, no cap.", maria:"Obsessed.", patrick:"Good." }[persona] || "Nice!";
   if(persona==="patrick"){ $("brightLab").textContent = "Positive changes"; $("brightTxt").textContent = pos ? `${pos.text}: ${pos.then} → ${pos.now}.` : "None above the thresholds."; return; }
   if(pos) txt = `${pos.text} (${pos.then} → ${pos.now}). ${cheer}`;
   else { const y = A.all.You, t = A.all.Them;
@@ -1572,22 +1818,65 @@ function renderCharts(){
 
 function renderTranscript(){
   const tr=$("transcript"); tr.innerHTML="";
-  if(!A.msgs.length){ tr.append(el("div","empty","No messages yet. Write the first one and your co-pilot starts reading.")); return; }
+  if(!A.msgs.length && !(A.ghosts||[]).length){ tr.append(el("div","empty","No messages yet. Write the first one and your co-pilot starts reading.")); return; }
+  if(!A.msgs.length){ (A.ghosts||[]).forEach(g=>tr.append(ghostNode(g))); showTyping(); renderChatStats(); return; }
   const shown = A.msgs.slice(-90);
-  const notes = new Map(shown.map(m=>[m, noteFor(m)]).filter(([,n])=>n).sort((x,y)=>y[1].score-x[1].score).slice(0, current==="live"?99:9).map(([m,n])=>[m,n.text]));
+  const red = A.enough && verdict().kind==="redflag";   // no jokey margin notes on a chat where someone is being mistreated
+  const notes = new Map(shown.map(m=>[m, red ? null : noteFor(m)]).filter(([,n])=>n).sort((x,y)=>y[1].score-x[1].score).slice(0, current==="live"?99:9).map(([m,n])=>[m,n.text]));
   let lastDay="";
+  const from = shown[0] === A.msgs[0] ? -Infinity : shown[0].t, G = (A.ghosts||[]).filter(g=>g.t >= from); let gi = 0;
+  const flushGhosts = upTo => { while(gi < G.length && G[gi].t <= upTo) tr.append(ghostNode(G[gi++])); };
   shown.forEach(m=>{
+    flushGhosts(m.t);
     const day = new Date(m.t).toDateString();
     if(day!==lastDay){ tr.append(el("div","daynote", new Date(m.t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))); lastDay=day; }
     for(const pp of ["You","Them"]){ const P2 = PACE[pp]; if(P2 && P2.kind!=="steady" && P2.atMsg===m) tr.append(el("div","pacemark", `${S(pp)} ${P2.kind==="slowed"?"slowed down":"sped up"} from here`)); }
-    if(m.reply!=null && m.reply>=20*MIN) tr.append(el("div","gapnote"+(m.reply>=HOUR?" slow":""), `${S(m.s)} replied ${fmtDur(m.reply/MIN)} later`));
+    if(m.reply!=null && m.reply>=20*MIN) tr.append(el("div","gapnote"+(m.reply>=HOUR?" slow":""), m.reply>=HOUR ? (m.s==="Them" ? `Left on read for ${fmtDur(m.reply/MIN)}` : `You left them on read for ${fmtDur(m.reply/MIN)}`) : `${S(m.s)} replied ${fmtDur(m.reply/MIN)} later`));
     const wrap = el("div","msgwrap "+(m.s==="You"?"you":"them"));
     const b = el("button", m.x ? "msg" : "msg metaonly", m.x || metaLabel(m)); b.type="button"; b.title="Tap to decode";
     b.onclick = () => decode(m, wrap); b.onmouseenter = () => lookAt(m.s==="You"?3:-3, 2);
     wrap.append(b, el("span","stamp", fmtTime(m.t)));
+    coolCaptions(m).forEach(c=>wrap.append(el("span","cool",c)));
     if(notes.has(m)){ const n = el("div","note"); n.innerHTML = Pn().svg("note"); n.append(el("span",null,notes.get(m))); wrap.append(n); }
     tr.append(wrap);
   });
+  flushGhosts(Infinity);
+  const real = [...tr.querySelectorAll(".msgwrap:not(.ghost)")], lastW = real[real.length-1];
+  if(lastW && lastW.classList.contains("you")) lastW.append(el("span","receipt","Delivered"));
+  else { const yw = real.filter(w=>w.classList.contains("you")).pop(); if(yw) yw.append(el("span","receipt","Read")); }
+  showTyping();
+  tr.scrollTop = tr.scrollHeight;
+  renderChatStats();
+}
+const secs = ms => ms < 60000 ? `${Math.round(ms/1000)}s` : fmtDur(ms/MIN);
+function coolCaptions(m){ const c = [];
+  if(m.waitMs >= 20000) c.push(`⏳ waited ${secs(m.waitMs)} before typing`);
+  if(m.draftMs >= 8000) c.push(`✍️ typed for ${secs(m.draftMs)}`);
+  return c; }
+function ghostNode(g){ const w = el("div","msgwrap ghost "+(g.s==="You"?"you":"them"));
+  w.append(el("div","msg",`✎ typed ${g.chars||"a few"} characters… then deleted it`), el("span","stamp", fmtTime(g.t))); return w; }
+function renderChatStats(){
+  const box = $("chatStats"); if(!box) return; box.innerHTML = "";
+  if(!A || !A.msgs.length) return;
+  for(const p of ["You","Them"]){ const mine = A.msgs.filter(m=>m.s===p); if(!mine.length) continue;
+    const reps = mine.filter(m=>m.reply!=null).map(m=>m.reply/MIN), longest = reps.length ? Math.max(...reps) : null;
+    const del = (A.ghosts||[]).filter(g=>g.s===p).length, cool = mine.filter(m=>m.waitMs>=20000).length;
+    const c = el("div","cs"), who = el("b"); const dot = el("span","dot"); dot.style.background = colorOf(p); who.append(dot, document.createTextNode(p));
+    const stat = (k,v) => { const s2 = el("span"); s2.append(el("strong",null,v), document.createTextNode(" "+k)); return s2; };
+    c.append(who, stat("msgs", String(mine.length))); if(reps.length) c.append(stat("typical reply", fmtDur(median(reps))));
+    if(longest!=null && longest>=60) c.append(stat("longest on read", fmtDur(longest)));
+    if(del) c.append(stat(del===1?"deleted draft":"deleted drafts", String(del)));
+    if(cool) c.append(stat("played it cool", cool+"×"));
+    box.append(c); }
+}
+/* typing bubbles for the live room */
+const TYPING = { A:false, B:false };
+function showTyping(){
+  const tr = $("transcript"); if(!tr) return; tr.querySelectorAll(".msgwrap.typing.livet").forEach(n=>n.remove());
+  if(current!=="room") return;
+  const meSide = room.side || "A";
+  for(const side of ["A","B"]){ if(!TYPING[side] || side===room.side) continue;
+    const w = el("div","msgwrap typing livet "+(side===meSide?"you":"them")); const b = el("div","msg"); b.append(el("i"),el("i"),el("i")); w.append(b); tr.append(w); }
   tr.scrollTop = tr.scrollHeight;
 }
 
@@ -1837,7 +2126,7 @@ function enterLive(){ current = "live"; estimated = false; renderSamples(); load
 $("liveForm").onsubmit = e => {
   e.preventDefault(); const x = $("liveMsg").value.trim(); if(!x) return;
   const t = live.length ? live[live.length-1].t + liveGap*MIN : Date.now() - 2*DAY;
-  live.push({t, s:liveWho, x}); $("liveMsg").value = ""; current = "live";
+  const dr = liveDraft.take(); live.push({t, s:liveWho, x, draftMs: dr.draftMs, waitMs: dr.waitMs}); $("liveMsg").value = ""; current = "live"; liveDraft.sawOther();
   raw = {msgs: live.slice(), me:"You"}; rebuild();
   const m = A.msgs[A.msgs.length-1], note = noteFor(m);
   addTurn("bot", A.msgs.length<2 ? `Logged. Now reply as ${liveWho==="You"?"Them":"You"}.` : note ? `${note.text} ${quickDecode(m)}` : quickDecode(m));
@@ -1872,7 +2161,7 @@ function renderPace(){
   const cards = $("paceCards"); cards.innerHTML = "";
   const any = ["You","Them"].some(p=>PACE[p] && PACE[p].kind!=="few");
   $("pacePanel").hidden = !A.msgs.length;
-  const lead = { vela:"Pace sensors say", bestie:"Okay, timing check", jamal:"Here's the pace", maria:"Looking at the timing", patrick:"Pace" }[persona] || "Pace";
+  const lead = { vela:"Pace sensors say", bestie:"Quick timing deep dive", jamal:"Aye, peep the pace", maria:"Okay, the timing tea", patrick:"Pace" }[persona] || "Pace";
   for(const p of ["Them","You"]){
     const P = PACE[p], c = el("div","pacecard"), h = el("div","who2"), sw = el("span","swatch"); sw.style.background = colorOf(p); h.append(sw, document.createTextNode(p));
     c.append(h);
@@ -1907,6 +2196,7 @@ let renderPaceFigOnly = () => {};
 
 /* ---------- which conversation is showing ---------- */
 function renderSource(){
+  if($("reactBar")) $("reactBar").hidden = current!=="room";
   const sm = SAMPLES.find(s=>s.id===current);
   $("srcLabel").textContent = sm ? `Sample: ${sm.title}` : ({upload:"Your upload", shots:"Your screenshots", live:"Live chat", room:"Live room", meta:"Your metadata"})[current] || "";
 }
@@ -1952,19 +2242,51 @@ function applyRoom(msgs){
   if(!fresh){ roomStatus(msgs.length ? "The last session ended. Tap Start fresh to begin a new one." : "The room is empty. Join as Person A or B and say hi!"); }
   else roomStatus(`${room.joined ? `You're Person ${room.side}. ` : "Watching live. "}${msgs.length} message${msgs.length===1?"":"s"} so far.`);
   const me = room.side ? "Person "+room.side : "Person A";
-  raw = { msgs: (fresh ? msgs : []).map(m=>({t:m.t, s:"Person "+m.side, x:m.x})), me };
+  const lastOther = [...msgs].reverse().find(m=>!m.deleted && room.side && m.side!==room.side);
+  if(lastOther && lastOther.t !== room.lastOtherT){ room.lastOtherT = lastOther.t; roomDraft.sawOther(); }
+  raw = { msgs: (fresh ? msgs : []).map(m=>({t:m.t, s:"Person "+m.side, x:m.x||"", deleted:!!m.deleted, chars:m.chars, draftMs:m.draftMs, waitMs:m.waitMs})), me };
   rebuild();
 }
+const REACTS = ["🚩","💚","👀","😂","🔥"];
+let reactCounts = {}, seenReacts = new Set();
+function renderReactBar(){
+  const bar = $("reactBar"); bar.hidden = current!=="room";
+  bar.querySelectorAll("button").forEach(b=>b.remove());
+  REACTS.forEach(e=>{ const b = el("button"); b.type = "button"; b.append(document.createTextNode(e), el("b",null,String(reactCounts[e]||0))); b.onclick = () => sendReact(e); bar.append(b); });
+}
+function floatReact(e){ if(reduce) return; const f = el("span","floaty",e); f.style.left = (10 + Math.random()*75) + "%"; $("tpanel").append(f); setTimeout(()=>f.remove(), 2300); }
+function gotReacts(list){   // list of {id,e}
+  const counts = {}; list.forEach(r=>{ counts[r.e] = (counts[r.e]||0)+1; if(!seenReacts.has(r.id)){ seenReacts.add(r.id); if(room.reactsReady) floatReact(r.e); } });
+  room.reactsReady = true; reactCounts = counts; renderReactBar(); }
+async function sendReact(e){
+  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"react", e}));
+  if(!db) return;
+  try{ await db.collection("live/room/reacts").add({t: Date.now(), e}); }catch(err){ roomStatus("Reactions need the page shared with \"can interact\" access."); }
+}
+let typingT = 0, typingOn = false;
+function sendTyping(on){
+  if(!room.side || on===typingOn) return; typingOn = on;
+  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"typing", side: room.side, on}));
+  if(db) db.doc("live/room/typing/"+room.side).set({on, t: Date.now()}).catch(()=>{});
+}
+const roomDraft = draftTracker($("roomMsg"), n => {
+  if(!room.side) return;
+  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"deleted", side: room.side, chars:n}));
+  if(db) db.collection("live/room/msgs").add({t: Date.now(), side: room.side, x:"", deleted:true, chars:n}).catch(()=>{});
+});
+$("roomMsg").addEventListener("input", () => { const v = $("roomMsg").value; sendTyping(!!v); clearTimeout(typingT); if(v) typingT = setTimeout(()=>sendTyping(false), 5000); });
 function enterRoom(){
-  current = "room"; estimated = false; turns = []; $("log").innerHTML = ""; renderSamples();
+  current = "room"; setTimeout(renderReactBar, 0); estimated = false; turns = []; $("log").innerHTML = ""; renderSamples();
   addTurn("bot", "Live room open! Two groupmates join as Person A and Person B; everyone else watches the numbers update in real time.");
   if(BACKEND) return connectWS();
   if(!db){ applyRoom([]); roomStatus("The live room works when this page is opened in Claude while signed in, or when you run the project's server."); return; }
   if(!room.sub){
     roomStatus("Connecting to the live room…");
     room.sub = db.collection("live/room/msgs").orderBy("t").limit(400).onSnapshot(snap=>{
-      applyRoom(snap.docs.map(d=>({id:d.id, ...d.data()})).filter(m=>m && m.t && m.x).map(m=>({t:+m.t, side: m.side==="B"?"B":"A", x:String(m.x).slice(0,500), id:m.id})));
+      applyRoom(snap.docs.map(d=>({id:d.id, ...d.data()})).filter(m=>m && m.t && (m.x || m.deleted)).map(m=>({t:+m.t, side: m.side==="B"?"B":"A", x:String(m.x||"").slice(0,500), id:m.id, deleted:!!m.deleted, chars:+m.chars||0, draftMs:+m.draftMs||0, waitMs:+m.waitMs||0})));
     }, ()=>roomStatus("Lost the live room connection. Reopen the page to reconnect."));
+    db.collection("live/room/typing").onSnapshot(snap=>{ snap.docs.forEach(d=>{ const v = d.data ? d.data() : d; if(d.id==="A"||d.id==="B") TYPING[d.id] = !!(v && v.on && Date.now()-(+v.t||0) < 15000); }); showTyping(); }, ()=>{});
+    db.collection("live/room/reacts").orderBy("t").limit(300).onSnapshot(snap=>gotReacts(snap.docs.map(d=>({id:d.id, ...d.data()})).filter(r=>REACTS.includes(r.e)).map(r=>({id:r.id, e:r.e}))), ()=>{});
   } else applyRoom(room.msgs);
 }
 function connectWS(){
@@ -1972,7 +2294,9 @@ function connectWS(){
   const ws = new WebSocket((location.protocol==="https:"?"wss://":"ws://") + location.host + "/ws/room");
   room.ws = ws; roomStatus("Connecting to the live room…");
   ws.onopen = () => ws.send(JSON.stringify({type:"hello"}));
-  ws.onmessage = e => { try{ const d = JSON.parse(e.data); if(d.type==="state") applyRoom((d.msgs||[]).map(m=>({t:+m.t, side:m.side==="B"?"B":"A", x:String(m.x||"")}))); }catch(err){} };
+  ws.onmessage = e => { try{ const d = JSON.parse(e.data); if(d.type==="state"){ applyRoom((d.msgs||[]).map(m=>({t:+m.t, side:m.side==="B"?"B":"A", x:String(m.x||""), deleted:!!m.deleted, chars:+m.chars||0, draftMs:+m.draft_ms||0, waitMs:+m.wait_ms||0}))); reactCounts = d.reacts||{}; renderReactBar(); }
+    else if(d.type==="typing"){ TYPING[d.side==="B"?"B":"A"] = !!d.on; showTyping(); }
+    else if(d.type==="react"){ reactCounts = d.counts||reactCounts; renderReactBar(); floatReact(d.e); } }catch(err){} };
   ws.onclose = () => roomStatus("Disconnected from the live room. Switch tabs and back to reconnect.");
 }
 function joinRoom(side){
@@ -1987,15 +2311,18 @@ $("joinB").onclick = () => joinRoom("B");
 $("watchBtn").onclick = () => joinRoom(null);
 $("roomForm").onsubmit = async e => {
   e.preventDefault(); const x = $("roomMsg").value.trim(); if(!x || !room.side) return; $("roomMsg").value = "";
-  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"msg", side: room.side, x}));
+  const dr = roomDraft.take(); clearTimeout(typingT); sendTyping(false);
+  if(BACKEND && room.ws) return room.ws.send(JSON.stringify({type:"msg", side: room.side, x, draft_ms: dr.draftMs, wait_ms: dr.waitMs}));
   if(!db) return;
-  try{ await db.collection("live/room/msgs").add({t: Date.now(), side: room.side, x: x.slice(0,500)}); }
+  try{ await db.collection("live/room/msgs").add({t: Date.now(), side: room.side, x: x.slice(0,500), draftMs: dr.draftMs, waitMs: dr.waitMs}); }
   catch(err){ roomStatus("Couldn't send. Groupmates need Contributor access (or higher) to this page."); }
 };
 async function clearRoom(msg){
   if(BACKEND && room.ws){ room.ws.send(JSON.stringify({type:"reset"})); roomStatus(msg); return; }
   if(!db) return;
-  try{ for(const m of room.msgs){ if(m.id) await db.doc("live/room/msgs/"+m.id).delete(); } roomStatus(msg); }
+  try{ for(const m of room.msgs){ if(m.id) await db.doc("live/room/msgs/"+m.id).delete(); }
+    try{ const rs = await db.collection("live/room/reacts").get(); for(const d of (rs.docs||[])) await db.doc("live/room/reacts/"+d.id).delete(); }catch(e){}
+    reactCounts = {}; renderReactBar(); roomStatus(msg); }
   catch(e){ roomStatus("Only groupmates with edit access can clear the room."); }
 }
 $("roomNew").onclick = () => clearRoom("Fresh session started. Join as Person A or B!");
@@ -2111,7 +2438,7 @@ $("swapBtn").onclick = () => { swapped = !swapped; turns = []; rebuild({keepSwap
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{ whoView = b.dataset.w; renderTiles(); });
 $("dockBtn").onclick = () => toggleDock($("dockList").hidden);
 document.addEventListener("click", e => { if(!$("dock").contains(e.target)) toggleDock(false); });
-document.addEventListener("keydown", e => { if(e.key==="Escape") toggleDock(false); });
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ toggleDock(false); document.body.classList.remove("stage"); } });
 $("copyBtn").onclick = async () => { const t = $("sendMsg").textContent;
   try{ await navigator.clipboard.writeText(t); $("copyBtn").textContent = "Copied"; }
   catch(e){ const r = document.createRange(); r.selectNodeContents($("sendMsg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copyBtn").textContent = "Selected"; }
@@ -2120,6 +2447,60 @@ $("ctxIn").oninput = e => { context = e.target.value.trim(); };
 $("moreBtn").onclick = () => { const open = $("more").hidden; $("more").hidden = !open; $("moreBtn").setAttribute("aria-expanded", String(open)); $("moreBtn").textContent = open ? "Hide the full data ↑" : "See the full data ↓"; if(open) renderMore(); };
 $("askForm").onsubmit = e => { e.preventDefault(); ask($("q").value); };
 $("stopBtn").onclick = () => ctl?.abort();
+
+/* ---------- replay ---------- */
+let replaying = null;
+const sleep = ms => new Promise(r=>setTimeout(r, reduce ? 0 : ms));
+async function replay(){
+  if(replaying){ replaying.stop = true; return; }
+  if(!A || !A.msgs.length) return;
+  const tr = $("transcript"), list = A.msgs.slice(-36), ctl = replaying = {stop:false};
+  $("replayBtn").textContent = "⏭ Skip"; tr.style.minHeight = tr.offsetHeight + "px"; tr.innerHTML = ""; const p = Pn();
+  for(let i=0; i<list.length && !ctl.stop; i++){
+    const m = list[i], prev = list[i-1];
+    if(prev){ const gap = m.t - prev.t;
+      if(gap >= 20*MIN){ const chip = el("div","gapnote replaychip"+(gap>=HOUR?" slow":""), `⏩ ${fmtDur(gap/MIN)} later…`); tr.append(chip); tr.scrollTop = tr.scrollHeight;
+        await sleep(Math.min(2200, 500 + Math.log10(gap/MIN)*600)); if(ctl.stop) break; } }
+    const side = m.s==="You" ? "you" : "them";
+    if(m.draftMs >= 8000 || (prev && prev.s!==m.s && Math.random() < .18)){   // the "typing… stops… typing again" moment
+      const t1 = el("div","msgwrap typing "+side); const b1 = el("div","msg"); b1.append(el("i"),el("i"),el("i")); t1.append(b1); tr.append(t1); tr.scrollTop = tr.scrollHeight;
+      await sleep(700); t1.remove(); await sleep(450); }
+    const t = el("div","msgwrap typing "+side); const bb = el("div","msg"); bb.append(el("i"),el("i"),el("i")); t.append(bb); tr.append(t); tr.scrollTop = tr.scrollHeight;
+    await sleep(Math.min(1500, 380 + (m.x||"").length*16)); t.remove(); if(ctl.stop) break;
+    const w = el("div","msgwrap pop "+side), msg = el("div","msg", m.x || metaLabel(m)); w.append(msg, el("span","stamp", fmtTime(m.t)));
+    coolCaptions(m).forEach(c=>w.append(el("span","cool",c))); tr.append(w); tr.scrollTop = tr.scrollHeight;
+    const n = noteFor(m); if(n && !(A.enough && verdict().kind==="redflag")){ $("speech").textContent = n.text; }
+    await sleep(260);
+  }
+  replaying = null; $("replayBtn").textContent = "▶ Replay it"; tr.style.minHeight = ""; renderTranscript(); $("speech").textContent = Pn().speech[verdict().kind] || Pn().hello;
+}
+$("replayBtn").onclick = replay;
+
+/* ---------- drafts: typed-then-deleted and waiting to look cool ---------- */
+const DRAFT = {
+  vela: n=>`A ${n}-character transmission was drafted… and deleted. My sensors saw that, Earthling.`,
+  bestie: n=>`Deleted a ${n}-character draft? Love that you're iterating on the messaging strategy 📈`,
+  jamal: n=>`Typed ${n} characters and deleted it? Das crazy. I saw that.`,
+  maria: n=>`Wait, you typed ${n} characters and deleted them?? I need to know what it said.`,
+  patrick: n=>`Draft deleted. ${n} characters.` };
+const COOL = {
+  vela: d=>`Waited ${d} before typing. Strategic transmission delay detected.`,
+  bestie: d=>`Waited ${d} before replying? Strategic timing, very on-brand 😎`,
+  jamal: d=>`Sat on it ${d} to look cool. Deadass, I see you.`,
+  maria: d=>`Waited ${d} to look busy? Iconic. Main character energy.`,
+  patrick: d=>`Wait before typing: ${d}.` };
+function draftTracker(input, onDelete){
+  const st = { start:0, max:0, lastOther:Date.now() };
+  input.addEventListener("input", () => { const v = input.value;
+    if(v && !st.start){ st.start = Date.now(); st.max = 0; st.waitMs = Date.now() - st.lastOther; }
+    st.max = Math.max(st.max, v.length);
+    if(!v && st.start){ if(st.max >= 3) onDelete(st.max); st.start = 0; } });
+  return { take(){ const r = { draftMs: st.start ? Date.now()-st.start : 0, waitMs: st.waitMs || 0 }; st.start = 0; st.max = 0; st.waitMs = 0; return r; }, sawOther(){ st.lastOther = Date.now(); }, st };
+}
+const liveDraft = draftTracker($("liveMsg"), n => {
+  const t = live.length ? live[live.length-1].t + 0.3*MIN : Date.now() - 2*DAY;
+  live.push({t, s:liveWho, x:"", deleted:true, chars:n}); raw = {msgs: live.slice(), me:"You"}; current = "live"; rebuild();
+  addTurn("bot", DRAFT[persona](n)); });
 
 /* ---------- hover help: what each number means, in the co-pilot's voice ---------- */
 const DEF = {
@@ -2134,16 +2515,16 @@ const DEF = {
   c3:{ name:"Warmth", def:"The average tone score each week. Higher means warmer.", key:"warm", phrase:"how warm their texts sound, week by week", fmt:v=>v.toFixed(1), higher:true, metric:"warm" } };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const EXPLAIN = {
-  vela:(what,was,now,m)=>`This reading tracks ${what}. It went from ${was} to ${now}. ${m==="good"?"Excellent signal!":m==="bad"?"A dip, but signals can always be boosted!":"Holding steady across the galaxy."}`,
-  bestie:(what,was,now,m)=>`Okay so this is ${what}: ${was} → ${now}. ${m==="good"?"Love that for you!! ✨":m==="bad"?"Not the vibe, but we can totally fix it 💪":"Consistent, and that's cute 💗"}`,
-  jamal:(what,was,now,m)=>`This is ${what}. ${was} to ${now}. ${m==="good"?"That's a W. Told you.":m==="bad"?"That's a drop. No point pretending it isn't. I got you, though.":"Holding steady. Nothing to stress."}`,
-  maria:(what,was,now,m)=>`Oh, this one shows ${what}! It went from ${was} to ${now}. ${m==="good"?"I absolutely love seeing that!":m==="bad"?"It's a little lower, but please don't worry, it's so fixable!":"So steady, and that's lovely!"}`,
+  vela:(what,was,now,m)=>{ const r = xr(was,now); const x = r && (r.up||r.down) ? ` My sensors read ${r.x} ${r.up?"higher":"lower"} than before!` : ""; return `This reading tracks ${what}. It went from ${was} to ${now}.${x} ${m==="good"?"Excellent signal!":m==="bad"?"A dip, but signals can always be boosted!":"Holding steady across the galaxy."}`; },
+  bestie:(what,was,now,m)=>{ const r = xr(was,now); const x = r && (r.up||r.down) ? ` That's a ${r.x} ${r.up?"increase":"decrease"} quarter over quarter${m==="bad"?" 📉":" 📈"}.` : ""; return `Okay so, quick deep dive: this is ${what}. ${was} → ${now}.${x} ${m==="good"?"Total win-win, love that for you!! ✨":m==="bad"?"Growth opportunity! We can totally move the needle 💪":"On track, zero action items 💗"}`; },
+  jamal:(what,was,now,m)=>{ const r = jRatio(was,now); const x = r && r>=1.5 ? ` Sheesh, that's ${jX(r)} what it was.` : r && r<=0.67 ? ` That's ${jX(r)} less. Das crazy.` : ""; return `Aye, this ${what}. ${was} to ${now}.${x} ${m==="good"?"That's a W. Told you.":m==="bad"?"That's a drop, cuh. Don't ignore it.":"Holding steady. Nothing to stress."}`; },
+  maria:(what,was,now,m)=>{ const r = xr(was,now); const x = r && (r.up||r.down) ? ` That's literally ${r.x} ${r.up?"higher":"lower"}. I can't even.` : ""; return `Okay so this is ${what}. It went from ${was} to ${now}.${x} ${m==="good"?"Green flag! I'm obsessed.":m==="bad"?"That's giving red flag, babe. Not your fault though.":"Same as always. It's fine, it's literally fine."}`; },
   patrick:(what,was,now,m,d)=>`${cap(what)}. First half: ${was}. Second half: ${now}. Change: ${d}.` };
 const SNAP = {
   vela:(what,v)=>`This reading tracks ${what}: ${v} across the whole transmission. Too short for a trend, Earthling!`,
-  bestie:(what,v)=>`This is ${what}: ${v} so far! Too early for a trend, but I'm watching 👀`,
-  jamal:(what,v)=>`This is ${what}: ${v}. Not enough messages to call a trend. Yet.`,
-  maria:(what,v)=>`This shows ${what}: ${v} so far! It's early, so let's see how it grows!`,
+  bestie:(what,v)=>`Quick touch base: this is ${what}, ${v} so far! Too early to move the needle, but I'm watching 👀`,
+  jamal:(what,v)=>`This ${what}: ${v}. Ion got enough messages to call a trend yet, cuh.`,
+  maria:(what,v)=>`This is ${what}: ${v} so far. It's literally too early to know the tea, send me more!`,
   patrick:(what,v)=>`${cap(what)}: ${v}. Whole chat. No trend computed.` };
 const TIPS = new Map();
 function addTip(node, data){ node.tabIndex = 0; node.dataset.tip = "t" + TIPS.size; TIPS.set(node.dataset.tip, data); }
@@ -2173,7 +2554,7 @@ function showTip(node){
   tip.style.left = left + "px"; tip.style.top = top + "px";
   if(!tipFor.dataset.keep) $("speech").textContent = c.line;
 }
-function hideTip(){ if($("tip")) $("tip").hidden = true; if(tipFor && A){ $("speech").textContent = A.msgs.length ? Pn().speech[verdict().kind] : Pn().hello; } tipFor = null; }
+function hideTip(){ if($("tip")) $("tip").hidden = true; if(tipFor && A){ $("speech").textContent = sayDefault(); } tipFor = null; }
 const tipNode = e => e.target.closest && e.target.closest("[data-tip]");
 document.addEventListener("mouseover", e => { const n = tipNode(e); if(n && n!==tipFor) showTip(n); });
 document.addEventListener("mouseout", e => { const n = tipNode(e); if(n && !n.contains(e.relatedTarget)) hideTip(); });
@@ -2221,6 +2602,8 @@ document.querySelector('[data-foot="nerd"]').onclick = () => showNerd(true);
 $("utilNerd").onclick = $("catNerd").onclick = () => showNerd(true);
 $("utilSamples").onclick = () => go("deals");
 $("promoAdd").onclick = () => go("add");
+$("stageBtn").onclick = () => { document.body.classList.add("stage"); $("reading").scrollIntoView({block:"start"}); };
+$("stageExit").onclick = () => document.body.classList.remove("stage");
 $("addJump").onclick = () => { showNerd(false); $("add").scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"}); };
 
 drawPersona(); renderLive();
