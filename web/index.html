@@ -677,6 +677,31 @@ body.stage .reactbar button{font-size:22px;padding:6px 14px}
 [data-persona="patrick"] .crewcard{background:rgba(248,245,238,.94);border:1.6px solid #4A4A4A;border-radius:14px 4px 12px 5px/5px 12px 4px 14px}
 @media (max-width:1100px){.crewrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.crewrow{grid-template-columns:1fr}}
+.know{border:1px dashed var(--rim);border-radius:10px;padding:8px 12px;margin:10px 0 4px}
+.know summary{cursor:pointer;font-weight:700;font-size:14px}
+.kcount{font-weight:400;opacity:.7}
+.kchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.kchip{border:1px solid var(--rim);background:transparent;color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.kchip[aria-pressed=true]{background:var(--plasma);border-color:var(--plasma);color:var(--void)}
+#knowIn{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--rim);background:var(--void);color:var(--ink);font:inherit;font-size:14px}
+.factornote{margin:6px 0 0;font-size:13.5px;opacity:.85;border-left:3px solid var(--plasma);padding-left:9px}
+.tonematch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--plasma);background:color-mix(in srgb,var(--plasma) 12%,transparent);font-size:14px}
+.tonematch .tmx{margin-left:auto;background:none;border:0;color:var(--ink);font-size:16px;cursor:pointer}
+.pstats{margin:12px 0 4px}
+.pstats .plabel{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pcard{border:1px solid var(--rim);border-radius:10px;padding:12px;background:var(--void);min-width:0}
+.pcard .pbig{font-family:var(--f-num,inherit);font-size:26px;font-weight:700;line-height:1.1;word-break:break-word}
+.pcard .pcap{font-size:13px;margin-top:4px;opacity:.85}
+.pstats.bestie .pbig{color:#1E9E5A}
+.pstats.maria .pbig{color:#D2456B}
+.pstats.jamal .pbig{color:#fff}
+.pstats.patrick .pbig{font-size:18px}
+[data-persona="bestie"] .pcard{background:#fff;border:2px solid #CDEFD9;border-radius:16px}
+[data-persona="jamal"] .pcard{background:#141416;border:2px solid #F2F2F2;border-radius:4px}
+[data-persona="maria"] .pcard{background:#FFF5F7;border-radius:16px}
+[data-persona="patrick"] .pcard{background:rgba(248,245,238,.94);border:1.6px solid #4A4A4A;border-radius:14px 4px 12px 5px/5px 12px 4px 14px}
+@media (max-width:900px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -723,6 +748,7 @@ body.stage .reactbar button{font-size:22px;padding:6px 14px}
         </div>
         <div class="vt"><span class="label" id="ansLabel">The answer</span><div class="vtitle" id="vTitle">Reading…</div><div class="jstamp" id="jstamp" aria-hidden="true"></div></div>
         <p class="vline" id="vLine"></p>
+        <p class="factornote" id="factorNote" hidden></p>
         <div class="meter" id="meter"><span>How sure</span><div class="track"><div class="fill" id="meterFill" style="width:0%"></div></div><b id="meterVal">—</b></div>
         <div class="move" id="move">
           <span class="label" id="moveLabel">Your move</span>
@@ -736,6 +762,12 @@ body.stage .reactbar button{font-size:22px;padding:6px 14px}
       </section>
       <section class="panel comms" aria-label="Ask your co-pilot">
         <div class="sechead" style="margin:0"><h2 id="askTitle">Ask Vela</h2><span class="hint" id="modeNote"></span></div>
+        <div class="tonematch" id="toneMatch" hidden></div>
+        <details class="know" id="know"><summary>What you know about them <span class="kcount" id="knowCount"></span></summary>
+          <p class="hint" style="margin:6px 0 8px">Things the texts can't show. Your co-pilot factors them in.</p>
+          <div class="kchips" id="kchips"></div>
+          <input type="text" id="knowIn" maxlength="300" placeholder="Anything else? e.g. their grandma is in the hospital">
+        </details>
         <div class="log" id="log"></div>
         <div class="chips" id="chips"></div>
         <form class="askbar" id="askForm">
@@ -749,6 +781,7 @@ body.stage .reactbar button{font-size:22px;padding:6px 14px}
 
   <section class="panel numbers" id="numbers" aria-label="The numbers">
     <div class="sechead" style="margin:0"><h2 id="numTitle">The numbers</h2><div class="crow"><span class="hint" id="splitNote2"></span><div class="seg" id="seg"><button type="button" data-w="Them" aria-pressed="true">Them</button><button type="button" data-w="You" aria-pressed="false">You</button></div></div></div>
+    <div class="pstats" id="pstats"></div>
     <div class="tiles" id="tiles"></div>
     <div class="sechead" style="margin:6px 0 0"><span class="label" id="wkLabel">Week by week</span><div class="legend" id="legend"></div></div>
     <div class="charts">
@@ -1602,6 +1635,119 @@ const TOOSHORT = {
     more:["I literally can't tell what's going on yet. Send more!","Too short to know the tea, babe. I need the whole story."] }
 };
 Object.entries(TOOSHORT).forEach(([k,v]) => { PERSONAS[k].titles.snapshot = v.t; PERSONAS[k].speech.snapshot = v.s; if(MORE[k]) MORE[k].snapshot = [v.s, ...v.more]; });
+
+/* ---------- what you know about them ---------- */
+const FACTORS = [
+  { id:"badtexter", label:"Bad texter in general", damp:true },
+  { id:"busy", label:"Works a lot / long shifts", damp:true },
+  { id:"rough", label:"Going through something", damp:true },
+  { id:"tz", label:"Different time zone", damp:true },
+  { id:"argued", label:"We argued recently" },
+  { id:"new", label:"We just started talking" },
+  { id:"ex", label:"They're my ex" },
+  { id:"shy", label:"They're shy" , damp:true }
+];
+let known = new Set(), knownText = "";
+function syncContext(){
+  const parts = FACTORS.filter(f=>known.has(f.id)).map(f=>f.label);
+  if(knownText) parts.push(knownText);
+  const typed = ($("ctxIn") && $("ctxIn").value.trim()) || "";
+  if(typed && !parts.includes(typed)) parts.push(typed);
+  context = parts.join("; ");
+  const n = known.size + (knownText ? 1 : 0); $("knowCount").textContent = n ? `(${n})` : "";
+}
+function renderKnow(){ const box = $("kchips"); box.innerHTML = "";
+  FACTORS.forEach(f=>{ const b = el("button","kchip",f.label); b.type="button"; b.setAttribute("aria-pressed", String(known.has(f.id)));
+    b.onclick = () => { known.has(f.id) ? known.delete(f.id) : known.add(f.id); syncContext(); renderKnow(); if(A) render({quiet:true}); }; box.append(b); }); }
+const FNOTE = {
+  vela:(l,d)=>`Adjusting for your intel: ${l}.${d?" Slow signals count for less, so I'm less sure.":""}`,
+  bestie:(l,d)=>`Factoring in your inside info 💼: ${l}.${d?" Honestly? That explains a lot of the lag!":""}`,
+  jamal:(l,d)=>`Aight, you told me: ${l}.${d?" That buys 'em a little slack. A little.":""}`,
+  maria:(l,d)=>`Okay, with the extra tea: ${l}.${d?" That's a valid excuse… for now.":""}`,
+  patrick:(l)=>`User-provided factors: ${l}. Not included in the classification.`
+};
+function applyFactors(v){
+  const fn = $("factorNote"); if(!fn) return;
+  const list = FACTORS.filter(f=>known.has(f.id)); const labels = list.map(f=>f.label.toLowerCase()); if(knownText) labels.push(`"${knownText}"`);
+  if(!labels.length || !A || !A.enough){ fn.hidden = true; return; }
+  const damp = list.some(f=>f.damp) && ["fading","cold","mixed"].includes(v.kind) && persona!=="patrick";
+  fn.textContent = (FNOTE[persona]||FNOTE.vela)(labels.join(", "), damp); fn.hidden = false;
+  if(damp && v.conf){ const c = Math.max(40, v.conf - 15); $("meterFill").style.width = c+"%"; $("meterVal").textContent = c+"%"; }
+}
+
+/* ---------- each co-pilot's own stats ---------- */
+function pstatsFor(k){
+  const T = A.all.Them || {}, Y = A.all.You || {}, E = (A.E||{}).Them || {}, R = (A.R||{}).Them || {};
+  const them = A.msgs.filter(m=>m.s==="Them"), reps = them.filter(m=>m.reply!=null).map(m=>m.reply/MIN);
+  const longest = reps.length ? Math.max(...reps) : 0, ratio = (E.reply && R.reply) ? R.reply/E.reply : 1;
+  const qs = them.filter(m=>m.q).length, pct = x => Math.round((x||0)*100) + "%";
+  const seed = (A.msgs.length * 7919) % 37 / 10 + 0.2, v = verdict().kind;
+  const bad = A.findings.filter(f=>f.p==="Them" && f.dir<0).length;
+  const comma = n => Math.round(n).toLocaleString("en-US");
+  if(k==="vela") return { label:"Alien math 👽 (do not trust these numbers)", cards:[
+    [comma((T.n||0)*42.7), "quarks of affection detected"],
+    [(longest/60*9.46).toFixed(1) + " trillion km", "traveled by their slowest reply, at light speed"],
+    [comma((T.warm||0)*1000 + 137) + " zorbs", "of warmth on the Vela scale"],
+    [seed.toFixed(1) + "%", "chance they are three raccoons in a trench coat"] ] };
+  if(k==="bestie"){ const busy = Math.min(97, Math.max(72, Math.round(70 + Math.log2(Math.max(1,ratio))*8)));
+    const eng = Math.min(99, Math.max(78, Math.round(60 + (T.n||0)/Math.max(1,A.msgs.length)*70)));
+    return { label:"Bestie math: always rounded up ✨", cards:[
+      [busy + "%", "chance they're just busy 💼"],
+      [eng + "/100", "engagement score. Top tier! 📈"],
+      [comma(A.msgs.length), "touchpoints. Huge pipeline 💗"],
+      [comma(qs), "times they showed curiosity 🤔"] ] }; }
+  if(k==="jamal") return { label:"Hard facts. No feelings.", cards:[
+    [ratio>=1.5 ? jX(ratio)+" slower" : ratio<=0.67 ? jX(ratio)+" faster" : "Same speed", ratio>=1.5 ? "than they used to reply. Facts." : ratio<=0.67 ? "than they used to reply. That's a W." : "as always. Nothing to see."],
+    [pct(Y.initShare), "of convos started by YOU"],
+    [longest ? fmtDur(longest) : "None", "longest they left you on read"],
+    [pct(E.q) + " → " + pct(R.q), "of their texts ask about you"] ] };
+  if(k==="maria"){ const days = v==="fading" ? Math.max(3, Math.round(30/Math.max(1,ratio))) : null;
+    return { label:"from her group chat, not science 💅", cards:[
+      [days ? days + " days" : "∞", days ? "until it's over at this rate. Sorry babe." : "days until it's over. Green flag!"],
+      [String(bad), bad===1 ? "red flag spotted 🚩" : "red flags spotted 🚩"],
+      [String(Math.min(9, Math.round((R.reply||T.reply||0)/15))), "of my exes replied this slow. All exes now."],
+      ["100%", "of men who reply \"k\" are hiding something. Trust me."] ] }; }
+  const yv = (a,b) => `You ${a} · Them ${b}`;
+  return { label:"Observed values", cards:[
+    [yv(fmtDur(Y.reply||0), fmtDur(T.reply||0)), "median reply time"],
+    [yv((Y.words||0).toFixed(1), (T.words||0).toFixed(1)), "average words per message"],
+    [yv(pct(Y.q), pct(T.q)), "messages containing a question"],
+    [yv(pct(Y.initShare), pct(T.initShare)), "conversations started"] ] };
+}
+function renderPStats(){ const box = $("pstats"); if(!box) return; box.innerHTML = ""; box.className = "pstats " + persona;
+  if(!A || !A.enough || !A.all.Them){ box.hidden = true; return; } box.hidden = false;
+  const d = pstatsFor(persona); box.append(el("div","plabel",`${Pn().name}'s stats · ${d.label}`));
+  const g = el("div","pgrid"); d.cards.forEach(([big,cap])=>{ const c = el("div","pcard"); c.append(el("div","pbig",big), el("div","pcap",cap)); g.append(c); }); box.append(g); }
+
+/* ---------- which co-pilot talks like you ---------- */
+const TONES = {
+  jamal:/\b(cuh|cuz|bruh|bro|fr|frfr|ong|on god|deadass|finna|ion|aye|ayo|ight|aight|tryna|bet|no cap|wya|wyd|nah|lowkey|type shit|ts|pmo|gang)\b/gi,
+  maria:/\b(literally|omg|obsessed|totally|so cute|the ick|babe|girl|i can'?t even|slay|ugh|like literally|it'?s giving|iconic|delulu)\b/gi,
+  bestie:/[💖✨💕💗🥰😍🎉💅🙌]|!!+|\b(yay|love that|so proud|queen|hype)\b/gu,
+  vela:/\b(lmao|lmfao|xd|bro what|💀|wild|weird|alien|space|cosmic|chaos)\b|💀|👽|🛸/giu,
+  patrick:/\b(therefore|however|regarding|additionally|furthermore|accordingly|specifically|approximately)\b/gi
+};
+let askLog = [], toneShown = null;
+function toneScores(){
+  const texts = A ? A.msgs.filter(m=>m.s==="You" && m.x).map(m=>m.x) : [];
+  const all = [...texts, ...askLog, ...askLog];  // what you type to the co-pilot counts double
+  const sc = {}, hits = {};
+  for(const [k, re] of Object.entries(TONES)){ sc[k] = 0; hits[k] = new Set(); for(const t of all){ const m = t.match(re); if(m){ sc[k] += m.length; m.forEach(w=>hits[k].add(w.toLowerCase())); } } }
+  return { sc, hits, n: Math.max(1, all.length) };
+}
+function suggestTone(){
+  const box = $("toneMatch"); if(!box) return;
+  if(!A || (!A.msgs.length && !askLog.length)){ box.hidden = true; return; }
+  const { sc, hits, n } = toneScores();
+  const best = Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+  const key = (current && current.name || "chat") + ":" + best;
+  if(!best || sc[best] < 3 || sc[best]/n < 0.06 || best===persona || toneShown==="x:"+key){ box.hidden = true; return; }
+  const P = PERSONAS[best], words = [...hits[best]].filter(w=>/\w/.test(w)).slice(0,3).map(w=>`"${w}"`).join(", ");
+  box.innerHTML = ""; const t = el("span"); t.textContent = `Your texts sound a lot like ${P.name}${words ? ` (${words})` : ""}. Want ${best==="maria"||best==="bestie"||best==="vela" ? "her" : "him"} to read this one?`;
+  const go = el("button","btn primary",`Talk to ${P.name}`); go.type="button"; go.onclick = () => { persona = best; drawPersona(); if(A) render(); box.hidden = true; };
+  const x = el("button","tmx","✕"); x.type="button"; x.setAttribute("aria-label","Dismiss"); x.onclick = () => { toneShown = "x:"+key; box.hidden = true; };
+  box.append(t, go, x); box.hidden = false;
+}
 const RED = {
   vela:{ t:"Red alert: this crosses a line", l:"Their messages are full of insults and orders to shut up. No signal booster fixes that, and none of it is your fault.", s:"Earthling, this is not okay." },
   bestie:{ t:"Babe, no. This isn't okay.", l:"They're calling you names and telling you to shut up. That's not a mood, that's mistreatment, and you don't deserve it.", s:"I'm not hyping this one. You deserve better." },
@@ -1634,7 +1780,8 @@ const NEXT = {
 function verdict(){
   if(!A.enough) return { kind:"listening", conf:0, line:`I need at least 6 messages from both sides to call it (${A.msgs.length}/6).` };
   const HOSTILE = /\b(stupid|idiot|dumb(ass)?|bitch|pathetic|ugly|worthless|loser|moron|shut (up|your)|kill yourself|kys|piece of shit|fuck (you|off)|you'?re (fucking )?blocked|block you)\b/i;
-  const mean = A.msgs.filter(m=>m.s==="Them" && m.x && HOSTILE.test(m.x));
+  const LAUGH = /\b(lol|lmao|lmfao|haha+|hehe+|jk|jp)\b|😂|🤣|💀|😭|😆/i;
+  const mean = A.msgs.filter(m=>m.s==="Them" && m.x && HOSTILE.test(m.x) && !LAUGH.test(m.x));
   if(mean.length >= 3) return { kind:"redflag", conf:Math.min(95, 60+8*mean.length), line:`${mean.length} of their messages insult you or tell you to shut up, like "${mean[0].x.slice(0,60)}". That isn't a texting style. It's how they're treating you.` };
   if(A.short) return { kind:"snapshot", conf:0, line:`${(A.t1-A.t0) < 2*HOUR ? `This chat covers only ${fmtDur((A.t1-A.t0)/MIN)}, too short to see a trend.` : `Only ${A.msgs.length} messages so far, too few to see a trend.`} Here's the snapshot instead: tap any message to decode it, or ask me about the words.` };
   const W = f => f.sev==="big"?2:1, sc = { You:{neg:0,pos:0}, Them:{neg:0,pos:0} };
@@ -1728,7 +1875,7 @@ function render(opts={}){
   if(persona==="patrick" && A.enough && !A.short && v.kind!=="redflag"){ const MET = {reply:"reply time",len:"words per text",tone:"warmth",q:"question rate",init:"conversations started",vol:"messages per day"};
     const fs = A.findings.slice(0,3).map(f=>`${f.key==="init"?f.pos:(f.p||"Both")}: ${MET[f.key]} ${f.then} → ${f.now}.`); $("vLine").textContent = fs.length ? fs.join(" ") : "No changes above the thresholds."; }
   $("jstamp").textContent = A.enough ? (STAMP[v.kind]||"") : "";
-  $("meter").hidden = !A.enough; $("meterFill").style.width = v.conf+"%"; $("meterVal").textContent = v.conf+"%";
+  $("meter").hidden = !A.enough; $("meterFill").style.width = v.conf+"%"; $("meterVal").textContent = v.conf+"%"; applyFactors(v); renderPStats(); suggestTone();
   renderTiles(); renderCharts(); renderBright();
   $("move").hidden = !A.enough;
   const ol = $("steps"); ol.innerHTML = "";
@@ -2027,7 +2174,7 @@ ${persona==="patrick" ? "- Intent. These are patterns, not reasons." : NEXT[v.ki
 
 *Offline answer from the data. Open this page in Claude for a fuller reading.*`;
 }
-async function ask(q){
+async function ask(q){ if(q){ askLog.push(String(q)); setTimeout(suggestTone, 0); }
   q = (q||"").trim(); if(!q || !A || !A.msgs.length) return;
   $("q").value = ""; addTurn("you", el("p",null,q));
   if(BACKEND){ const b = addTurn("bot", el("p","thinking","Reading between the lines…")); setMood("scan"); $("askBtn").disabled=true;
@@ -2443,7 +2590,9 @@ $("copyBtn").onclick = async () => { const t = $("sendMsg").textContent;
   try{ await navigator.clipboard.writeText(t); $("copyBtn").textContent = "Copied"; }
   catch(e){ const r = document.createRange(); r.selectNodeContents($("sendMsg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copyBtn").textContent = "Selected"; }
   setTimeout(()=>$("copyBtn").textContent="Copy", 1500); };
-$("ctxIn").oninput = e => { context = e.target.value.trim(); };
+$("ctxIn").oninput = () => syncContext();
+$("knowIn").oninput = e => { knownText = e.target.value.trim(); syncContext(); if(A) render({quiet:true}); };
+renderKnow();
 $("moreBtn").onclick = () => { const open = $("more").hidden; $("more").hidden = !open; $("moreBtn").setAttribute("aria-expanded", String(open)); $("moreBtn").textContent = open ? "Hide the full data ↑" : "See the full data ↓"; if(open) renderMore(); };
 $("askForm").onsubmit = e => { e.preventDefault(); ask($("q").value); };
 $("stopBtn").onclick = () => ctl?.abort();

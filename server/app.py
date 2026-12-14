@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import time
 from contextlib import asynccontextmanager
@@ -18,6 +19,27 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import analysis, prompts
+import httpx
+
+log = logging.getLogger("btl")
+
+
+def llm_error(e: Exception) -> str:
+    """A short, key-free reason an AI call failed, also written to the server log."""
+    if isinstance(e, httpx.HTTPStatusError):
+        try:
+            err = e.response.json().get("error", {})
+            detail = err.get("message", "") if isinstance(err, dict) else str(err)
+        except Exception:
+            detail = e.response.text[:200]
+        msg = f"error {e.response.status_code}: {detail}"
+    elif isinstance(e, httpx.TimeoutException):
+        msg = "the AI took too long to answer"
+    else:
+        msg = type(e).__name__ + (f": {e}" if str(e) else "")
+    log.warning("LLM call failed: %s", msg)
+    print("LLM call failed:", msg, flush=True)
+    return msg[:240]
 from .llm import LLM, llm_from_env
 from .store import SessionStore, store_from_env
 
@@ -129,6 +151,17 @@ def create_app(store: SessionStore | None = None, llm: LLM | None = None, purge_
     def health():
         return {"ok": True, "llm": llm.info(), "ttl_minutes": round(store.ttl / 60)}
 
+    @app.get("/api/llm-check")
+    async def llm_check():
+        """Sends a tiny test message to the AI and reports whether it answered. Open it in a browser."""
+        if not llm.enabled:
+            return {"ok": False, "llm": llm.info(), "error": "No AI provider set. Add BTL_LLM_PROVIDER and a key."}
+        try:
+            text = await llm.chat("Reply with one word.", [{"role": "user", "content": "Say ok."}], max_tokens=5)
+            return {"ok": bool(text), "llm": llm.info(), "reply": (text or "")[:40]}
+        except Exception as e:
+            return {"ok": False, "llm": llm.info(), "error": llm_error(e)}
+
     @app.post("/api/session")
     def new_session():
         return store.create()
@@ -212,11 +245,18 @@ def create_app(store: SessionStore | None = None, llm: LLM | None = None, purge_
         turns = [{"role": "user", "content": f"{data}\n\n{prompts.ask_format(body.persona)}"},
                  {"role": "assistant", "content": "Got it. What would you like to know?"}] + hist + \
                 [{"role": "user", "content": body.question}]
+        why = None
         try:
             answer = await llm.chat(prompts.ask_system(body.persona), turns)
-        except Exception:
-            answer = None
-        return {"answer": answer or fallback_answer(r, body.question), "provider": llm.provider if answer else "none"}
+        except Exception as e:
+            answer, why = None, llm_error(e)
+        if answer:
+            return {"answer": answer, "provider": llm.provider}
+        out = fallback_answer(r, body.question)
+        if why:
+            out = out.replace("*Answer built from the numbers. Turn on an LLM provider for a fuller reading.*",
+                              f"*{llm.info()['label']} didn't answer ({why}). This answer is built from the numbers.*")
+        return {"answer": out, "provider": "none", "error": why}
 
 
     @app.post("/api/decode")
@@ -232,8 +272,9 @@ def create_app(store: SessionStore | None = None, llm: LLM | None = None, purge_
                   "In at most 2 short sentences: what it really means, with the evidence (timing, length, wording).")
         try:
             answer = await llm.chat(prompts.ask_system(body.persona), [{"role": "user", "content": prompt}], max_tokens=200)
-        except Exception:
+        except Exception as e:
             answer = None
+            llm_error(e)
         return {"answer": answer or quick_decode(m, r)}
 
     # ------------------------------------------------------------ live room

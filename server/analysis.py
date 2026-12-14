@@ -16,6 +16,7 @@ HOUR = 60 * MIN
 DAY = 24 * HOUR
 NEW_CONVO = 8 * HOUR
 HOSTILE = re.compile(r"\b(stupid|idiot|dumb(ass)?|bitch|pathetic|ugly|worthless|loser|moron|shut (up|your)|kill yourself|kys|piece of shit|fuck (you|off)|you'?re (fucking )?blocked|block you)\b", re.I)
+LAUGH = re.compile(r"\b(lol|lmao|lmfao|haha+|hehe+|jk|jp)\b|😂|🤣|💀|😭|😆", re.I)  # "shut up lol" is a joke, not hostility
 
 POS = set("love loved lovely amazing great good happy fun excited awesome sweet best haha hahaha lol yes yay "
           "definitely glad miss beautiful perfect thanks thank enjoy enjoyed hilarious wonderful cute proud "
@@ -193,7 +194,7 @@ def verdict(r) -> dict:
         return {"kind": "listening", "confidence": 0}
     people = r.get("people") or []
     them_name = "Them" if "Them" in people else (people[-1] if people else None)
-    mean = [m for m in r.get("messages", []) if m.get("s") == them_name and HOSTILE.search(m.get("x") or "")]
+    mean = [m for m in r.get("messages", []) if m.get("s") == them_name and HOSTILE.search(m.get("x") or "") and not LAUGH.search(m.get("x") or "")]
     if len(mean) >= 3:   # insults and "shut up" override every other verdict
         return {"kind": "redflag", "confidence": min(95, 60 + 8 * len(mean))}
     if r.get("short"):
